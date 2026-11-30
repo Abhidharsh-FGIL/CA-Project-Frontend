@@ -189,7 +189,6 @@ const subjectOf = (s: Sub, units: readonly U[]): TnpscSubject => ({
  * time and work 2, time, speed and distance 2. Each section adds up to its 25. Tier II has no split yet.
  */
 const TIER1_UNIT_QUESTIONS: Record<string, number> = {
-  // English Language
   Vocabulary: 6,
   Spelling: 3,
   Grammar: 7,
@@ -345,19 +344,12 @@ export const SSC_CHSL_STAGE: Record<string, string> = {
  */
 export const SSC_CHSL_NAMES: ReadonlyArray<readonly [en: string, ta: string, hi: string]> = [
   // Subjects and sections
-  ['English Language', 'ஆங்கில மொழி', 'अंग्रेज़ी भाषा'],
   ['Quantitative Aptitude', 'அளவுசார் திறனறிவு', 'मात्रात्मक योग्यता'],
   ['Computer Knowledge', 'கணினி அறிவு', 'कंप्यूटर ज्ञान'],
   ['Mathematical Abilities', 'கணிதத் திறன்கள்', 'गणितीय क्षमताएँ'],
   ['Reasoning and General Intelligence', 'பகுத்தறிவு மற்றும் பொது அறிவுத்திறன்', 'तर्कशक्ति एवं सामान्य बुद्धिमत्ता'],
-  ['English Language and Comprehension', 'ஆங்கில மொழி மற்றும் புரிதல்', 'अंग्रेज़ी भाषा एवं बोधगम्यता'],
   ['Computer Knowledge Test', 'கணினி அறிவுத் தேர்வு', 'कंप्यूटर ज्ञान परीक्षा'],
   // English Language
-  ['Vocabulary', 'சொல்லகராதி', 'शब्दावली'],
-  ['Spelling', 'எழுத்துக்கூட்டல்', 'वर्तनी'],
-  ['Grammar', 'இலக்கணம்', 'व्याकरण'],
-  ['Sentence Transformation', 'வாக்கிய மாற்றம்', 'वाक्य रूपांतरण'],
-  ['Comprehension', 'புரிந்துகொள்ளுதல்', 'बोधगम्यता'],
   // General Intelligence and Reasoning
   ['Analogy', 'ஒப்புமை', 'सादृश्यता'],
   ['Classification', 'வகைப்படுத்துதல்', 'वर्गीकरण'],
@@ -391,3 +383,17 @@ export const SSC_CHSL_NAMES: ReadonlyArray<readonly [en: string, ta: string, hi:
   ['Networking', 'கணினி வலையமைப்பு', 'नेटवर्किंग'],
   ['Cyber Security', 'இணையப் பாதுகாப்பு', 'साइबर सुरक्षा'],
 ];
+
+/**
+ * The English Language section is English in every language's paper — its questions are English and so is the subject they
+ * test — so its subject, section and unit names stay in English whatever language the aspirant chose.
+ */
+export const SSC_CHSL_ENGLISH_NAMES: ReadonlySet<string> = new Set([
+  'English Language',
+  'English Language and Comprehension',
+  'Vocabulary',
+  'Spelling',
+  'Grammar',
+  'Sentence Transformation',
+  'Comprehension',
+]);

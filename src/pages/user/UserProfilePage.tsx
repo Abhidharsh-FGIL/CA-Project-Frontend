@@ -23,6 +23,8 @@ import { useT } from '@/content/useText';
  */
 const EXAM_OPTIONS = TNPSC_GROUPS.map(g => ({ value: g.id, label: g.name }));
 
+/** The language paper is a TNPSC choice; other exams have no such option. */
+const isTnpscExam = (id: string) => TNPSC_GROUPS.some(g => g.id === id && /^TNPSC/i.test(g.name));
 const examLabel = (id: string) => TNPSC_GROUPS.find(g => g.id === id)?.name ?? id;
 
 /** General Tamil or General English — stored in `medium`; see `exam-language.ts`. */
@@ -285,20 +287,22 @@ function ProfileSection({
                   : undefined
               }
             />
-            <FormRow
-              label={t('account.profile.field_language')}
-              value={form.medium}
-              editing={editing}
-              onChange={v => setForm(f => ({ ...f, medium: v }))}
-              options={LANGUAGE_OPTIONS}
-              placeholder={t('account.profile.language_placeholder')}
-              display={examLanguageOf(form.medium) ? examLanguageLabel(examLanguageOf(form.medium)!) : t('account.profile.language_none')}
-              hint={
-                editing
-                  ? t('account.profile.language_hint')
-                  : undefined
-              }
-            />
+            {isTnpscExam(form.preferred_exam) && (
+              <FormRow
+                label={t('account.profile.field_language')}
+                value={form.medium}
+                editing={editing}
+                onChange={v => setForm(f => ({ ...f, medium: v }))}
+                options={LANGUAGE_OPTIONS}
+                placeholder={t('account.profile.language_placeholder')}
+                display={examLanguageOf(form.medium) ? examLanguageLabel(examLanguageOf(form.medium)!) : t('account.profile.language_none')}
+                hint={
+                  editing
+                    ? t('account.profile.language_hint')
+                    : undefined
+                }
+              />
+            )}
           </div>
         </div>
       </div>

@@ -943,7 +943,11 @@ export function buildAttemptReport(
   // Accept either payload shape before anything reads a field off it.
   const normalized = normalizeAttemptDetail(detail);
   // An RRB NTPC report names its units, categories and sub-categories in the aspirant's language.
-  setReportNtpcLanguage(detail.attempt?.assessment_title ?? detail.attempt?.test_name, detail.attempt?.language ?? (detail as any).language);
+  // Read from the normalized payload: the root-shaped one has no `attempt` until it is normalized.
+  setReportNtpcLanguage(
+    normalized.attempt?.assessment_title ?? normalized.attempt?.test_name ?? (detail as any)?.assessment_title,
+    normalized.attempt?.language ?? (detail as any)?.language,
+  );
   detail = normalized;
   const questions = normalized.questions ?? [];
   const breakdown = detail.performance_breakdown ?? null;

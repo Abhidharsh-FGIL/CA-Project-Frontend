@@ -61,7 +61,7 @@ export function CurrentPlanCard() {
 
   // Time: how far through the plan, and the days that remain.
   const start = active ? +new Date(active.start_date) : null;
-  const end = active ? +new Date(`${active.end_date.slice(0, 10)}T23:59:59`) : null;
+  const end = active?.end_date ? +new Date(`${active.end_date.slice(0, 10)}T23:59:59`) : null;
   const daysLeft = end != null ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : null;
   const elapsedPct =
     start != null && end != null ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
@@ -97,10 +97,12 @@ export function CurrentPlanCard() {
             <span>Validity: unlimited — your free tests never expire</span>
           ) : active ? (
             <span>
-              {day(active.start_date)} – {day(active.end_date)}
-              <span className="ml-2 font-bold text-gray-900 dark:text-gray-100">
-                {daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
-              </span>
+              {day(active.start_date)} – {active.end_date ? day(active.end_date) : 'No end date'}
+              {daysLeft != null && (
+                <span className="ml-2 font-bold text-gray-900 dark:text-gray-100">
+                  {daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+                </span>
+              )}
             </span>
           ) : (
             <span>Validity not available</span>

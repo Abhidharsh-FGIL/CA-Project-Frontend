@@ -130,7 +130,7 @@ describe('SSC CHSL Tier I unit split', () => {
 });
 
 describe('SSC CHSL names in Tamil and Hindi', () => {
-  it('every subject, section and unit of both tiers has a Tamil and a Hindi name', async () => {
+  it('every subject, section and unit of both tiers has a Tamil and a Hindi name, except the English section', async () => {
     const { ntpcLabel } = await import('./rrb-ntpc');
     const names = new Set<string>();
     for (const n of [1, 2] as const) {
@@ -140,6 +140,12 @@ describe('SSC CHSL names in Tamil and Hindi', () => {
         names.add(sec.name);
         sec.units!.forEach(u => names.add(u.name));
       });
+    }
+    const english = ['English Language', 'English Language and Comprehension', 'Vocabulary', 'Spelling', 'Grammar', 'Sentence Transformation', 'Comprehension'];
+    for (const name of english) {
+      // The English section stays in English in every language's paper.
+      expect([ntpcLabel(name, 'tamil'), ntpcLabel(name, 'hindi')], name).toEqual([name, name]);
+      names.delete(name);
     }
     for (const name of names) {
       expect(ntpcLabel(name, 'tamil'), name).not.toBe(name);

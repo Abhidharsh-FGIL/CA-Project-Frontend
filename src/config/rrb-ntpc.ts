@@ -17,7 +17,7 @@
  * load each other.
  */
 import { hindiName } from '@/lib/hindi-names';
-import { SSC_CHSL_NAMES } from './ssc-chsl';
+import { SSC_CHSL_ENGLISH_NAMES, SSC_CHSL_NAMES } from './ssc-chsl';
 import { NTPC_SUBJECTS, NTPC_UNITS, type NtpcSubjectData, type NtpcUnitData } from './rrb-ntpc-data';
 import type { TnpscGroup, TnpscSubject, TnpscSyllabusUnit, TnpscTopic } from './tnpsc';
 
@@ -70,6 +70,8 @@ for (const [en, ta, hi] of SSC_CHSL_NAMES) if (!NAMES.has(en)) NAMES.set(en, { t
  */
 export function ntpcLabel(name: string, language: NtpcNameLanguage | string | null | undefined): string {
   if (!name || language === 'english' || !language) return name;
+  // SSC CHSL's English Language section reads in English in every paper.
+  if (SSC_CHSL_ENGLISH_NAMES.has(name)) return name;
   const hit = NAMES.get(name);
   // Hindi the server sent wins over the sheet this build was made from.
   if (language === 'hindi') return hindiName(name) || hit?.hi || name;
