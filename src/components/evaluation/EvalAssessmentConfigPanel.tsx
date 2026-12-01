@@ -1060,6 +1060,13 @@ Create it anyway?`);
       source,
       shuffle: shuffleQuestions,
       composed: wantsBlend,
+      // A Mixed unit or key-topic practice paper: the server deals 20 / 20 / 60 (or its own mix) afresh from the whole unit
+      // at every attempt. Mocks and section full sets stay as they were.
+      blendLive:
+        source === 'bank' &&
+        tnpscTag.track === 'practice' &&
+        (tnpscTag.scope === 'unit' || tnpscTag.scope === 'topic') &&
+        !tnpscTag.level,
       stageId: tnpscTag.stage_id,
       language: isLanguageExam(tnpscTag.group_id) && isNtpcLanguage(tnpscTag.ntpc_language) ? tnpscTag.ntpc_language : null,
       unitIds: unitMode ? selectedUnits.map(u => u.id) : undefined,

@@ -55,7 +55,7 @@ import {
   negativeForSubject,
   orderBySection,
   resolveSubjectId,
-  sectionForSubject,
+  sectionForOrdering,
   stageForSubjects,
   stageForTitle,
   subjectDisplayName,
@@ -862,9 +862,24 @@ export function UserEvalAssessmentPage() {
     [examStage, rawQuestions, subjectNameOf],
   );
 
+  /** Unit id → the pattern section it is printed under. */
+  const unitSection = useMemo(
+    () => new Map(stageUnits(examStage).map(({ unit, sectionName }) => [unit.id, sectionName])),
+    [examStage],
+  );
+
   const sectionOf = useCallback(
-    (q: EvalAttemptQuestion) => sectionForSubject(examStage, subjectNameOf(q))?.name ?? null,
-    [examStage, subjectNameOf],
+    // The section a question is filtered and counted under. TNPSC papers name their sections only for display
+    // (`syllabus_subject_ids`), so the marking map alone left their questions in no section and hid the section
+    // filter; this reads both, and never touches marks or deductions, which stay with `sectionForSubject`.
+    // The question's unit decides first, as the unit filter counts it: Group 4's Tamil Nadu units cover subjects the
+    // section's subject list does not name, so by subject alone their 40 questions sat in no section.
+    (q: EvalAttemptQuestion) => {
+      const unitId = unitIdsOf(examStage, q)[0];
+      const viaUnit = unitId ? unitSection.get(unitId) : undefined;
+      return viaUnit ?? sectionForOrdering(examStage, subjectNameOf(q))?.name ?? null;
+    },
+    [examStage, subjectNameOf, unitSection],
   );
 
   /** Sections of the exam pattern that this paper actually has questions in. */

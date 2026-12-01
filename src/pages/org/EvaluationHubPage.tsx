@@ -10,6 +10,7 @@ import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { EvalPaperConfigPanel } from '@/components/evaluation/EvalPaperConfigPanel';
 import { EvalQuestionBank } from '@/components/evaluation/EvalQuestionBank';
+import { BankUnitReportButton } from '@/components/evaluation/BankUnitReportButton';
 import { EvalPapersList } from '@/components/evaluation/EvalPapersList';
 import { useStartEvalGeneration } from '@/hooks/use-evaluation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -187,6 +188,9 @@ export function EvaluationHubPage() {
 
           {canAccessFeature('evaluation_hub', 'question_bank') && (
             <TabsContent value="bank">
+              <div className="mb-3 flex justify-end">
+                <BankUnitReportButton />
+              </div>
               <EvalQuestionBank />
             </TabsContent>
           )}

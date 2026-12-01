@@ -2020,7 +2020,7 @@ export function orderBySection<T>(
  * follow it there — reading it in `sectionForSubject` would give every TNPSC
  * question per-section marks and a per-section deduction it does not have.
  */
-function sectionForOrdering(
+export function sectionForOrdering(
   stage: TnpscStage | undefined,
   subject?: string | null,
 ): TnpscPatternSection | undefined {

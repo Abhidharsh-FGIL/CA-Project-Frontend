@@ -1,5 +1,5 @@
 import { toWireStage, toWireSubject, toWireUnit } from '@/config/rrb-ntpc';
-import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { bothLevelUnitIds, stageUnitId, stageUnitIds, stageUnitWeights } from '@/lib/assessment-pool';
 import { api } from '@/lib/api';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
@@ -93,12 +93,28 @@ export interface EvalAssessmentConfig {
 export function useEvalAssessments(filters?: { status?: string; search?: string }, options?: { enabled?: boolean }) {
   const { orgId } = useWorkspaceContext();
 
+  // Filters with nothing in them are the same request as no filters, so they share one cache entry.
+  const active = Object.fromEntries(Object.entries(filters ?? {}).filter(([, v]) => v != null && v !== ''));
+
   return useQuery({
     enabled: options?.enabled ?? true,
-    queryKey: ['eval-assessments', orgId, filters],
+    queryKey: ['eval-assessments', orgId, active],
+    // Same treatment as the collections list (evalPapersQuery): the response is large, and the app default re-downloads
+    // it on every visit to the tab and deep-compares it with the cached copy. Keep it for the 5-minute staleTime;
+    // everything that changes an assessment invalidates 'eval-assessments'.
+    refetchOnMount: true,
+    structuralSharing: false,
+    // While a new search loads, keep showing the last list instead of falling back to the loading skeleton.
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (orgId) params.set('org_id', orgId);
+      // The list does not need every question's text; a card that shows its fixed questions reads them from the detail
+      // when opened. A server that has not added the flag ignores it and still sends them (BACKEND_ASSESSMENT_LIST_SLIM.md).
+      params.set('include_questions', 'false');
+      // The bulk of the list is in question_ids (a live paper stores its whole pool); the cards read `stored_question_count`
+      // and `pool_size` instead. Opening a paper reads its ids from the detail.
+      params.set('include_question_ids', 'false');
       if (filters?.status && filters.status !== 'all') params.set('status', filters.status);
       if (filters?.search) params.set('search', filters.search);
       return api.get<any[]>(`/api/v1/evaluation/assessments?${params}`);
@@ -298,6 +314,8 @@ const STATS_BATCH = 30;
 export function useEvalInvitationStats(assessmentIds: string[]) {
   return useQuery({
     queryKey: ['eval-invitation-stats', assessmentIds],
+    // A search changes the ids; keep the last counts on screen instead of flashing every card to 0 meanwhile.
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const stats: Record<string, { invited: number; submitted: number; avgScore: number | null }> = {};
       if (assessmentIds.length === 0) return stats;

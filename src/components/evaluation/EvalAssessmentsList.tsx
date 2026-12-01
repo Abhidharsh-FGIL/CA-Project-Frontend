@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Search, Trash2, FileText, Users, Send, CheckCircle, AlertCircle, TrendingUp, BookOpen, Shuffle, Pin, ChevronDown, ChevronUp, Tag, EyeOff, ListTree, LayoutGrid, SlidersHorizontal } from 'lucide-react';
-import { useEvalAssessments, useDeleteEvalAssessment, useEvalInvitationStats } from '@/hooks/use-eval-assessments';
+import { useEvalAssessments, useDeleteEvalAssessment, useEvalInvitationStats, useEvalAssessmentDetail } from '@/hooks/use-eval-assessments';
 import { useInfiniteList } from '@/hooks/use-infinite-list';
 import { format } from 'date-fns';
 import { TnpscTagDialog } from './TnpscTagDialog';
@@ -17,6 +17,7 @@ import { blendKindOf, storedBlend } from '@/lib/assessment-blend';
 import { describeTag, isTagged, listReportsPlacement, readTnpscTag } from '@/lib/tnpscAdminApi';
 import { TNPSC_GROUPS } from '@/config/tnpsc';
 import { difficultyLabel } from '@/lib/eval-difficulty';
+import { placeLevelCounts, poolLine, poolSummary, unitCountsFor, poolWarning, unitPoolLine, type Level } from '@/lib/assessment-pool-summary';
 import { AssessmentHierarchy } from './AssessmentHierarchy';
 import type { NewAssessmentSeed } from '@/lib/assessment-hierarchy';
 
@@ -25,6 +26,16 @@ interface Props {
   onViewReport?: (assessmentId: string) => void;
   /** Start a new assessment already placed at a spot in the tree. */
   onCreate?: (seed: NewAssessmentSeed) => void;
+}
+
+/** How many fixed questions a row has: its questions when the list sent them, else its ids, else its count. */
+function fixedQuestionCount(a: any): number {
+  if (Array.isArray(a.questions) && a.questions.length > 0) return a.questions.length;
+  if (Array.isArray(a.question_ids) && a.question_ids.length > 0) return a.question_ids.length;
+  const stored = Number(a.stored_question_count);
+  if (Number.isFinite(stored) && stored > 0) return stored;
+  const n = Number(a.question_count);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 function getDisplayStatus(a: any): 'active' | 'expired' {
@@ -50,13 +61,15 @@ interface AssessmentCardProps {
   stat: any;
   /** False when the server's list carries no placement at all, so "not placed" cannot be claimed. */
   placementKnown: boolean;
+  /** For a Mixed paper: how many of each difficulty its unit holds, read off the single-level papers beside it. */
+  unitCounts?: Partial<Record<Level, number>>;
   onDistribute: (assessmentId: string) => void;
   onDelete: () => void;
 }
 
 function AssessmentCard({
   a, st, StatusIcon, isExpired, invited, submitted, completionPct,
-  isConstant, hasQuestions, stat, placementKnown, onDistribute, onDelete,
+  isConstant, hasQuestions, stat, placementKnown, unitCounts, onDistribute, onDelete,
 }: AssessmentCardProps) {
   const [showQuestions, setShowQuestions] = useState(false);
   const [tagOpen, setTagOpen] = useState(false);
@@ -68,6 +81,16 @@ function AssessmentCard({
   const placed = isTagged(tnpsc);
   /** Untagged *and* the server would have told us if it were tagged. */
   const notPlaced = !placed && placementKnown;
+  // How many questions an attempt is dealt from, and how many it takes.
+  const pool = poolSummary(a);
+  const poolText = poolLine(pool);
+  const poolShort = poolWarning(pool);
+  const unitText = unitPoolLine(pool, unitCounts);
+  // A slim list row carries no question bodies; the fixed questions are read from the detail when first opened.
+  const listedQuestions: any[] | null = Array.isArray(a.questions) && a.questions.length > 0 ? a.questions : null;
+  const fixedCount = fixedQuestionCount(a);
+  const detail = useEvalAssessmentDetail(showQuestions && !listedQuestions ? a.id : undefined);
+  const fixedQuestions: any[] = listedQuestions ?? (Array.isArray(detail.data?.questions) ? detail.data.questions : []);
 
   return (
     <Card className={`group hover:shadow-md transition-shadow ${isExpired ? 'opacity-75' : ''}`}>
@@ -90,6 +113,29 @@ function AssessmentCard({
               {a.max_score ? ` • ${a.max_score} marks` : ''}
               {a.negative_marking && ` • -${a.negative_mark_value || 0.25} negative`}
             </p>
+            {unitText && (
+              <p
+                className="text-[11px] mt-0.5 font-medium text-slate-600 dark:text-slate-300"
+                title="How many questions of each difficulty this unit has in this language, from the Simple, Medium and Complex papers placed on the same unit, in this language or for every language. — means no paper there draws from that difficulty."
+              >
+                {unitText}
+              </p>
+            )}
+            {poolText && (
+              <p
+                className={`text-[11px] mt-0.5 font-medium ${poolShort ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}
+                title={
+                  pool?.fromServer
+                    ? 'Counted by the server: every question a new attempt can be dealt from (refreshed within a minute of an upload).'
+                    : pool?.atLeast
+                      ? 'Counted from the questions the paper was made with. New questions in the bank that match it join too, so the real pool may be larger.'
+                      : 'Counted from the questions the paper was made with.'
+                }
+              >
+                {poolText}
+                {poolShort && <span className="block font-normal">{poolShort}</span>}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
@@ -181,13 +227,18 @@ function AssessmentCard({
             >
               <span className="flex items-center gap-1.5">
                 <Pin className="h-3 w-3" />
-                Fixed questions ({a.questions.length})
+                Fixed questions ({fixedCount})
               </span>
               {showQuestions ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
-            {showQuestions && (
+            {showQuestions && fixedQuestions.length === 0 && (
+              <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                {detail.isLoading ? 'Loading questions…' : detail.isError ? 'Could not load the questions.' : 'No questions found.'}
+              </p>
+            )}
+            {showQuestions && fixedQuestions.length > 0 && (
               <ul className="divide-y divide-violet-50 dark:divide-violet-900/50 max-h-48 overflow-y-auto">
-                {a.questions.map((q: any, idx: number) => (
+                {fixedQuestions.map((q: any, idx: number) => (
                   <li key={q.id} className="px-3 py-2 flex items-start gap-2">
                     <span className="text-[10px] text-muted-foreground shrink-0 mt-0.5 w-5 text-right">{idx + 1}.</span>
                     <div className="min-w-0 flex-1">
@@ -276,6 +327,15 @@ function AssessmentCard({
   );
 }
 
+function useDebounced<T>(value: T, ms = 350): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
 export function EvalAssessmentsList({ onDistribute, onViewReport, onCreate }: Props) {
   const [search, setSearch] = useState('');
   /** By syllabus (exam → Mock / Key Topics / Practice → subject → unit) or the flat list. */
@@ -284,7 +344,9 @@ export function EvalAssessmentsList({ onDistribute, onViewReport, onCreate }: Pr
   const [placementFilter, setPlacementFilter] = useState('all');
   const [bulkOpen, setBulkOpen] = useState(false);
 
-  const { data: assessments, isLoading } = useEvalAssessments({ search });
+  // Ask the server once typing pauses, not on every key.
+  const debouncedSearch = useDebounced(search.trim());
+  const { data: assessments, isLoading } = useEvalAssessments({ search: debouncedSearch });
   const deleteAssessment = useDeleteEvalAssessment();
 
   const assessmentIds = useMemo(() => (assessments || []).map((a: any) => a.id), [assessments]);
@@ -315,6 +377,9 @@ export function EvalAssessmentsList({ onDistribute, onViewReport, onCreate }: Pr
 
   const { visible: visibleAssessments, sentinelRef, hasMore, shown, total } = useInfiniteList<any>(filtered as any[], 24);
 
+  // Each place's counts by difficulty, from the single-level papers there — shown on the Mixed papers beside them.
+  const levelCounts = useMemo(() => placeLevelCounts((assessments as any[]) ?? []), [assessments]);
+
   const renderCard = (a: any) => {
         const displayStatus = getDisplayStatus(a);
         const st = STATUS_CONFIG[displayStatus];
@@ -325,7 +390,7 @@ export function EvalAssessmentsList({ onDistribute, onViewReport, onCreate }: Pr
         const submitted = stat?.submitted || 0;
         const completionPct = invited > 0 ? Math.round((submitted / invited) * 100) : 0;
         const isConstant = a.shuffle_questions === false;
-        const hasQuestions = isConstant && Array.isArray(a.questions) && a.questions.length > 0;
+        const hasQuestions = isConstant && fixedQuestionCount(a) > 0;
 
         return (
           <AssessmentCard
@@ -341,6 +406,7 @@ export function EvalAssessmentsList({ onDistribute, onViewReport, onCreate }: Pr
             hasQuestions={hasQuestions}
             stat={stat}
             placementKnown={placementKnown}
+            unitCounts={unitCountsFor(levelCounts, a)}
             onDistribute={onDistribute}
             onDelete={() => deleteAssessment.mutate(a.id)}
           />

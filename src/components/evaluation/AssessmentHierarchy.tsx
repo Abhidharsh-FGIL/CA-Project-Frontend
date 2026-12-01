@@ -39,7 +39,8 @@ function UnitBlock({
   onNew?: () => void;
   renderCard: (a: Row) => ReactNode;
 }) {
-  const [open, setOpen] = useState(unit.items.length > 0);
+  // Closed to start, like the collections tree: opening every filled unit rendered every card in the list at once.
+  const [open, setOpen] = useState(false);
   const empty = unit.items.length === 0;
   return (
     <Fold
@@ -85,7 +86,8 @@ function SectionBlock({
   onNew?: (at: { unitId?: string; section?: string }) => void;
   renderCard: (a: Row) => ReactNode;
 }) {
-  const [open, setOpen] = useState(section.total > 0);
+  // Closed to start (see UnitBlock); the count beside the name says what is inside.
+  const [open, setOpen] = useState(false);
   const filled = section.units.filter(u => u.items.length > 0).length;
   return (
     <Fold

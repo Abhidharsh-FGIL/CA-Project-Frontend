@@ -109,6 +109,8 @@ export interface PoolInput {
   shuffle: boolean;
   /** The paper is built to the exam's split and blend — a composed set, not a pool. */
   composed: boolean;
+  /** A composed paper whose mix the server deals per attempt from the live pool (a Mixed unit or key-topic practice paper). */
+  blendLive?: boolean;
   stageId?: string | null;
   unitIds?: string[];
   paperIds?: string[];
@@ -144,7 +146,9 @@ function distinct(values: Array<string | null | undefined>): string[] {
  */
 export function describePool(input: PoolInput): { mode: PoolMode; filter: PoolFilter | null } {
   const fixed = { mode: 'fixed' as const, filter: null };
-  if (!input.shuffle || input.composed) return fixed;
+  // A Mixed unit / key-topic paper is composed to a mix, but the server now deals that mix afresh from the whole pool at
+  // every attempt (BACKEND_POOL_COUNTS.md §2), so it goes live with its `difficulty_blend` and no single difficulty.
+  if (!input.shuffle || (input.composed && !input.blendLive)) return fixed;
 
   const fromBank = input.source === 'bank';
   /*
@@ -165,7 +169,7 @@ export function describePool(input: PoolInput): { mode: PoolMode; filter: PoolFi
     subjects: subjects && chapters ? subjects : null,
     chapters: subjects && chapters ? chapters : null,
     paper_ids: !fromBank ? orNull(input.paperIds) : null,
-    difficulty: fromBank ? (input.difficulty ?? null) : null,
+    difficulty: fromBank && !input.blendLive ? (input.difficulty ?? null) : null,
     question_types: fromBank ? orNull(input.questionTypes) : null,
     source_type: fromBank ? (input.sourceType ?? null) : null,
     language: input.language ?? null,
