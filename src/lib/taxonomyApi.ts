@@ -41,10 +41,23 @@ export interface SyllabusUnit {
   categories: SyllabusCategory[];
 }
 
+/** A section of the paper and the units in it, in order. `name_ta` / `name_hi` may be null (TNPSC): fall back to the English. */
+export interface SyllabusSection {
+  id: string;
+  name: string;
+  name_en?: string | null;
+  name_ta?: string | null;
+  name_hi?: string | null;
+  sort_order: number;
+  unit_ids: string[];
+}
+
 export interface Syllabus {
   exam: string;
   stage: string;
   units: SyllabusUnit[];
+  /** Sent beside the units; absent from older responses. */
+  sections?: SyllabusSection[];
 }
 
 export const syllabusApi = {

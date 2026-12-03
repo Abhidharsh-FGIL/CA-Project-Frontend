@@ -16,7 +16,7 @@
  * import here is type-only so the two do not
  * load each other.
  */
-import { hindiName } from '@/lib/hindi-names';
+import { hindiName, serverTamilName } from '@/lib/hindi-names';
 import { SSC_CHSL_ENGLISH_NAMES, SSC_CHSL_NAMES } from './ssc-chsl';
 import { NTPC_SUBJECTS, NTPC_UNITS, type NtpcSubjectData, type NtpcUnitData } from './rrb-ntpc-data';
 import type { TnpscGroup, TnpscSubject, TnpscSyllabusUnit, TnpscTopic } from './tnpsc';
@@ -75,7 +75,8 @@ export function ntpcLabel(name: string, language: NtpcNameLanguage | string | nu
   const hit = NAMES.get(name);
   // Hindi the server sent wins over the sheet this build was made from.
   if (language === 'hindi') return hindiName(name) || hit?.hi || name;
-  return (language === 'tamil' ? hit?.ta : undefined) || name;
+  // Tamil the server sent wins too, as for Hindi.
+  return (language === 'tamil' ? serverTamilName(name) || hit?.ta : undefined) || name;
 }
 
 // ─── The catalog ─────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@
  */
 import { TNPSC_GROUPS, stageUnits, unitTopics } from '@/config/tnpsc';
 import { displayTitle } from '@/lib/display-title';
-import { registerHindi } from '@/lib/hindi-names';
+import { registerHindi, registerTamil } from '@/lib/hindi-names';
 import { activeNtpcLanguage, isLanguageExamTitle, languageOfNtpcCode, ntpcLanguageOfTitle, type NtpcLanguage } from '@/lib/ntpc-level';
 import { ntpcLabel } from '@/config/rrb-ntpc';
 
@@ -403,8 +403,12 @@ export function registerServerNames(pairs: NamePair[]): void {
     if (!ta || !en || !isTamil(ta) || isTamil(en)) continue;
     serverTa.set(key(en), ta);
     serverEn.set(key(ta), en);
+    registerTamil(en, ta);
     // The name as the question carries it, when it is worded a little differently from the paired English one.
-    if (!isTamil(name)) serverTa.set(key(name), ta);
+    if (!isTamil(name)) {
+      serverTa.set(key(name), ta);
+      registerTamil(name, ta);
+    }
   }
 }
 
@@ -416,8 +420,12 @@ export function registerPair(name: unknown, en: unknown, ta: unknown, hi?: unkno
 }
 
 /** Every unit, category and sub-category of a syllabus response, as pairs. */
-export function syllabusNamePairs(syllabus: { units?: Array<NamePair & { categories?: Array<NamePair & { subcategories?: NamePair[] }> }> } | null | undefined): NamePair[] {
+export function syllabusNamePairs(
+  syllabus: { units?: Array<NamePair & { categories?: Array<NamePair & { subcategories?: NamePair[] }> }>; sections?: NamePair[] } | null | undefined,
+): NamePair[] {
   const out: NamePair[] = [];
+  // Section names (English Language, Quantitative Aptitude…): the server sends them beside the units.
+  for (const sec of syllabus?.sections ?? []) out.push(sec);
   for (const u of syllabus?.units ?? []) {
     out.push(u);
     for (const c of u.categories ?? []) {
