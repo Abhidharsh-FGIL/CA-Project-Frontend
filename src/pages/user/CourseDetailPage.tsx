@@ -28,6 +28,7 @@ import { format } from 'date-fns';
 import { difficultyLabel } from '@/lib/eval-difficulty';
 import { attemptsUsed as attemptsUsedFacts } from '@/lib/plan-notice';
 import { showPlanNotice } from '@/lib/plan-notice-bus';
+import { canResume } from '@/lib/resume';
 import { useT } from '@/content/useText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -352,9 +353,12 @@ function TestCard({
   const navigate = useNavigate();
   const t = useT();
   const attemptsLeft = Math.max(0, maxAttempts - attemptsUsed);
-  const exhausted = attemptsLeft === 0;
+  // An open attempt is resumed whatever the counts say; the limits are for a new one only.
+  const resumable = canResume(test);
+  const locked = test.is_locked && !resumable;
+  const exhausted = attemptsLeft === 0 && !resumable;
   const attempted = attemptsUsed > 0;
-  const canStart = !test.is_locked && !exhausted;
+  const canStart = !locked && !exhausted;
 
   return (
     <div
@@ -366,7 +370,7 @@ function TestCard({
       )}
       onClick={() => {
         if (canStart) navigate(`/user/test/${test.test_id}/start`);
-        else if (exhausted && !test.is_locked) showPlanNotice(attemptsUsedFacts(maxAttempts));
+        else if (exhausted && !locked) showPlanNotice(attemptsUsedFacts(maxAttempts));
       }}
     >
       {test.is_new && !attempted && (
@@ -431,7 +435,7 @@ function TestCard({
           )}
         </div>
 
-        {test.is_locked ? (
+        {locked ? (
           <button
             onClick={e => { e.stopPropagation(); navigate('/user/subscription'); }}
             className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
@@ -452,7 +456,7 @@ function TestCard({
             className={cn('text-xs font-semibold px-3 py-1.5 rounded-lg transition-all', test.mode === 'mock' ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-emerald-600 text-white hover:bg-emerald-700')}
             onClick={e => e.stopPropagation()}
           >
-            {test.mode === 'mock' ? t('account.course.start_mock') : t('account.course.practice')}
+            {resumable ? t('account.course.resume') : test.mode === 'mock' ? t('account.course.start_mock') : t('account.course.practice')}
           </Link>
         )}
       </div>
@@ -466,7 +470,9 @@ function TestCard({
  */
 function useHasOpenAttempt(a: ApiEvalAssessment): boolean {
   const { history } = useUserPortal();
-  return !!a.in_progress_attempt_id || history.some(h => h.status === 'in_progress' && h.test_id === a.assessment_id);
+  // The server's `can_resume` decides when it is sent.
+  if (a.can_resume != null) return a.can_resume;
+  return canResume(a) || history.some(h => h.status === 'in_progress' && h.test_id === a.assessment_id);
 }
 
 // ─── FreeAssessmentCard (self-service free assessments) ───────────────────────

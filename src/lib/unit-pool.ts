@@ -358,6 +358,19 @@ function unitsFromBridge(stage: TnpscStage, c: Compiled, q: any, explicit: strin
   return first ? [first] : [];
 }
 
+const CHSL_ENGLISH_UNIT = /^c[12]-english-language-/;
+
+/**
+ * Whether a question may sit in SSC CHSL's English Language units. They take CHSL's own English questions only — subject
+ * "English Language", as the CHSL upload sheet writes it — and no longer borrow TNPSC's General English ones (their
+ * subject is "General English" or "English", and their unit `g4-en-…` / `g2-en-…`). A CHSL unit id of either tier is
+ * CHSL's own question.
+ */
+function chslOwnEnglish(q: any, explicit: string | null): boolean {
+  if (explicit) return /^c[12]-/.test(explicit);
+  return typeof q?.subject === 'string' && norm(q.subject) === norm('English Language');
+}
+
 /** Where a question lands, and which route put it there. */
 function placeQuestion(stage: TnpscStage, c: Compiled, q: any): { units: CompiledUnit[]; via: Via | null } {
   const explicit = explicitUnit(q);
@@ -368,6 +381,16 @@ function placeQuestion(stage: TnpscStage, c: Compiled, q: any): { units: Compile
     // SSC CHSL borrows RRB NTPC's and TNPSC's questions, which name those exams' units; their tags can still place them.
     if (!isChslStage(stage)) return { units: [], via: null };
   }
+  if (!isChslStage(stage) || chslOwnEnglish(q, explicit)) return placeByTags(stage, c, q, explicit);
+
+  // Every other route into a CHSL stage leaves the English Language units out.
+  const placed = placeByTags(stage, c, q, explicit);
+  const units = placed.units.filter(cu => !CHSL_ENGLISH_UNIT.test(cu.unit.id));
+  return units.length > 0 ? { units, via: placed.via } : { units: [], via: null };
+}
+
+/** `placeQuestion` once a question's own unit id has not settled it. */
+function placeByTags(stage: TnpscStage, c: Compiled, q: any, explicit: string | null): { units: CompiledUnit[]; via: Via | null } {
 
   /*
    * The server's own answer for a borrowed question: `chsl_unit_ids`, both tiers' ids, tagged by the same rules as

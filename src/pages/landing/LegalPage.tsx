@@ -60,9 +60,11 @@ interface LegalPageProps {
   /** The opening paragraph, before the first numbered section. */
   lead: string;
   sections: LegalSection[];
+  /** The pricing-free versions (`/app-terms`, `/app-privacy`): no Pricing or Refund links in the header and footer. */
+  noPricing?: boolean;
 }
 
-export default function LegalPage({ title, effective, lead, sections }: LegalPageProps) {
+export default function LegalPage({ title, effective, lead, sections, noPricing = false }: LegalPageProps) {
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} | MyGovExams`;
@@ -73,7 +75,7 @@ export default function LegalPage({ title, effective, lead, sections }: LegalPag
 
   return (
     <div className="mge">
-      <LandingHeader onLanding={false} />
+      <LandingHeader onLanding={false} noPricing={noPricing} />
       <main className="mge-legal-main">
         <div className="mge-container">
           <article className="mge-legal">
@@ -103,7 +105,7 @@ export default function LegalPage({ title, effective, lead, sections }: LegalPag
           </article>
         </div>
       </main>
-      <LandingFooter onLanding={false} />
+      <LandingFooter onLanding={false} noPricing={noPricing} />
     </div>
   );
 }

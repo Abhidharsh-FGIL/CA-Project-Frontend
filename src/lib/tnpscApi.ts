@@ -94,6 +94,12 @@ export interface TnpscTest {
   lock_reason: string | null;
   attempts_used: number;
   max_attempts: number | null;
+  /**
+   * An open attempt the person can go back to. When true the card shows Resume and starts straight away — no plan
+   * count, no attempt cap, no limit popup (see `canResume`). Older servers mark it with `in_progress_attempt_id` only.
+   */
+  can_resume?: boolean | null;
+  in_progress_attempt_id?: string | null;
   best_percentage: number | null;
   /** true when the aspirant has a submitted attempt that met the pass mark. */
   is_completed: boolean;
@@ -724,6 +730,8 @@ function toTnpscTest(
     lock_reason: null,
     attempts_used: 0,
     max_attempts: a.max_attempts,
+    can_resume: (a as { can_resume?: boolean | null }).can_resume ?? null,
+    in_progress_attempt_id: (a as { in_progress_attempt_id?: string | null }).in_progress_attempt_id ?? null,
     best_percentage: null,
     is_completed: false,
   };

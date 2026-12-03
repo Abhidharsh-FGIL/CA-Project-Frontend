@@ -19,6 +19,8 @@ import LandingPage from "@/pages/landing/LandingPage";
 import TermsPage from "@/pages/landing/TermsPage";
 import PrivacyPage from "@/pages/landing/PrivacyPage";
 import RefundPage from "@/pages/landing/RefundPage";
+import AppTermsPage from "@/pages/landing/AppTermsPage";
+import AppPrivacyPage from "@/pages/landing/AppPrivacyPage";
 import AdminDashboardPage from "@/pages/org/AdminDashboardPage";
 import AdminPaymentsPage from "@/pages/org/AdminPaymentsPage";
 import AdminCoursesPage from "@/pages/org/AdminCoursesPage";
@@ -278,6 +280,9 @@ function AppRoutes() {
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/refund" element={<RefundPage />} />
+      {/* Terms and privacy without anything about plans or pricing. */}
+      <Route path="/app-terms" element={<AppTermsPage />} />
+      <Route path="/app-privacy" element={<AppPrivacyPage />} />
       <Route path="/portals" element={<HomePage />} />
       <Route path="/adminlogin" element={<AdminLoginPage />} />
       <Route element={<AdminGuard />}>

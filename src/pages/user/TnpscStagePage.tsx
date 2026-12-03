@@ -56,6 +56,7 @@ import { recommendedTestIds } from '@/lib/recommendationsApi';
 import { unitChipLabel } from '@/lib/unit-chip';
 import { levelStats, type LevelKey, type LevelStat } from '@/lib/unit-levels';
 import { testHref, type TnpscLevelGroup, type TnpscTest } from '@/lib/tnpscApi';
+import { canResume } from '@/lib/resume';
 import {
   AlertCircle,
   ArrowLeft,
@@ -154,6 +155,15 @@ function unitIcon(name: string) {
 const NtpcLangContext = createContext<NtpcNameLanguage | null>(null);
 
 /** A section's title: in the NTPC aspirant's language alone, else as the exam's own languages show it. */
+/**
+ * What a link into a paper carries. A paper with an open attempt starts at once (`autostart`): the paper page calls
+ * `POST …/start`, which hands back the same attempt with its saved answers — no landing page, no limit check.
+ * (Only the assessment flow reads `autostart`; a test-engine paper opens its own start page.)
+ */
+function paperLinkState(test: TnpscTest) {
+  return canResume(test) && test.source === 'assessment' ? { from: here(), autostart: true } : { from: here() };
+}
+
 function SecName({ name, lang }: { name: string; lang: PaperLang }) {
   const single = useContext(NtpcLangContext);
   return <>{single ? ntpcLabel(name, single) : paperName(name, lang)}</>;
@@ -800,7 +810,10 @@ function KeyTopicLine({
   lang?: PaperLang;
 }) {
   const attemptsLeft = test.max_attempts == null ? null : Math.max(0, test.max_attempts - test.attempts_used);
-  const exhausted = attemptsLeft === 0;
+  // An open attempt is resumed whatever the counts say; the limits are for a new one only.
+  const resumable = canResume(test);
+  const locked = test.is_locked && !resumable;
+  const exhausted = attemptsLeft === 0 && !resumable;
   const recommended = useContext(RecommendedTests).has(test.test_id);
   const t = useT();
 
@@ -841,7 +854,7 @@ function KeyTopicLine({
         {status.text}
       </span>
       <span className="w-20 flex-shrink-0 text-right">
-        {test.is_locked ? (
+        {locked ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
             <Lock className="h-3 w-3" /> {t('practice.action.upgrade')}
           </span>
@@ -849,7 +862,7 @@ function KeyTopicLine({
           <span className="text-[11px] font-semibold text-gray-400">{t('practice.action.no_attempts')}</span>
         ) : (
           <span className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 group-hover/kt:text-orange-700 dark:text-orange-400">
-            {t('practice.action.start')} <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/kt:translate-x-0.5" />
+            {resumable ? t('practice.action.resume') : t('practice.action.start')} <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/kt:translate-x-0.5" />
           </span>
         )}
       </span>
@@ -865,7 +878,7 @@ function KeyTopicLine({
     );
   }
   return (
-    <Link to={test.is_locked ? '/user/subscription' : testHref(test)} state={{ from: here() }} className={row}>
+    <Link to={locked ? '/user/subscription' : testHref(test)} state={paperLinkState(test)} className={row}>
       {body}
     </Link>
   );
@@ -1054,7 +1067,10 @@ function MockLevel({ group }: { group: TnpscLevelGroup }) {
 /** One full mock: what it is, how you stand on it, and a clear way in. */
 function MockCard({ test, index, passPercentage }: { test: TnpscTest; index: number; passPercentage?: number }) {
   const attemptsLeft = test.max_attempts == null ? null : Math.max(0, test.max_attempts - test.attempts_used);
-  const exhausted = attemptsLeft === 0;
+  // An open attempt is resumed whatever the counts say; the limits are for a new one only.
+  const resumable = canResume(test);
+  const locked = test.is_locked && !resumable;
+  const exhausted = attemptsLeft === 0 && !resumable;
   const best = test.best_percentage != null ? Math.round(test.best_percentage) : null;
   const t = useT();
 
@@ -1064,7 +1080,7 @@ function MockCard({ test, index, passPercentage }: { test: TnpscTest; index: num
     </span>
   ) : null;
 
-  const action = test.is_locked ? (
+  const action = locked ? (
     <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-50 px-3.5 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
       <Lock className="h-3.5 w-3.5" /> {t('practice.action.upgrade_unlock')}
     </span>
@@ -1074,7 +1090,7 @@ function MockCard({ test, index, passPercentage }: { test: TnpscTest; index: num
     </span>
   ) : (
     <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 text-sm font-bold text-white shadow-sm transition group-hover/mock:shadow-md group-hover/mock:brightness-105">
-      {best != null ? t('practice.action.take_again') : t('practice.action.start_exam')} <ChevronRight className="h-4 w-4" />
+      {resumable ? t('practice.action.resume') : best != null ? t('practice.action.take_again') : t('practice.action.start_exam')} <ChevronRight className="h-4 w-4" />
     </span>
   );
 
@@ -1128,7 +1144,7 @@ function MockCard({ test, index, passPercentage }: { test: TnpscTest; index: num
 
   const shell = cn(
     'group/mock block rounded-2xl border bg-white p-4 animate-slideUp transition-all dark:bg-gray-900',
-    test.is_locked || exhausted
+    locked || exhausted
       ? 'border-gray-100 dark:border-gray-800'
       : 'border-emerald-100 shadow-sm hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-emerald-900/50 dark:hover:border-emerald-700',
   );
@@ -1147,8 +1163,8 @@ function MockCard({ test, index, passPercentage }: { test: TnpscTest; index: num
   }
   return (
     <Link
-      to={test.is_locked ? '/user/subscription' : testHref(test)}
-      state={{ from: here() }}
+      to={locked ? '/user/subscription' : testHref(test)}
+      state={paperLinkState(test)}
       className={shell}
       style={{ animationDelay: `${index * 0.04}s` }}
     >
@@ -1401,7 +1417,7 @@ function SectionRow({
             accent={a}
             to={
               section.fullSet
-                ? section.fullSet.is_locked
+                ? section.fullSet.is_locked && !canResume(section.fullSet)
                   ? '/user/subscription'
                   : testHref(section.fullSet)
                 : undefined
@@ -1862,7 +1878,8 @@ function UnitListRow({
 function LevelButton({ stat }: { stat: LevelStat }) {
   const { key, test, attempts, cleared, best } = stat;
   const meta = key === 'all' ? null : LEVEL_META[key];
-  const locked = test?.is_locked ?? false;
+  // An open attempt is resumed, not sent to the paywall.
+  const locked = (test?.is_locked ?? false) && !canResume(test);
   const t = useT();
 
   const className = cn(
@@ -1909,7 +1926,7 @@ function LevelButton({ stat }: { stat: LevelStat }) {
   return (
     <Link
       to={locked ? '/user/subscription' : testHref(test)}
-      state={{ from: here() }}
+      state={paperLinkState(test)}
       title={locked ? (test.lock_reason ?? t('practice.action.upgrade_unlock')) : paperTitle(test.title, unitIdLang(test.unit_id))}
       className={className}
     >
@@ -1925,6 +1942,8 @@ function FullSetBar({ section, verb }: { section: SectionModel; verb: string }) 
   const t = useT();
   const test = section.fullSet;
   if (!test) return null;
+  // An open attempt is resumed, not sent to the paywall.
+  const locked = test.is_locked && !canResume(test);
 
   return (
     // On a phone the icon and text sit on one row and the button takes the full width beneath them;
@@ -1943,12 +1962,12 @@ function FullSetBar({ section, verb }: { section: SectionModel; verb: string }) 
       </div>
 
       <Link
-        to={test.is_locked ? '/user/subscription' : testHref(test)}
-        state={{ from: here() }}
+        to={locked ? '/user/subscription' : testHref(test)}
+        state={paperLinkState(test)}
         className="inline-flex w-full sm:w-auto items-center justify-between sm:justify-start gap-2.5 rounded-xl bg-brand-600 px-3.5 py-2.5 text-white transition-all hover:bg-brand-700 hover:shadow-md flex-shrink-0"
       >
         <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-          {test.is_locked ? <Lock className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
+          {locked ? <Lock className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
         </span>
         <span className="text-left">
           <span className="block text-xs font-bold leading-tight"><SecName name={section.name} lang={section.lang} /></span>
@@ -1988,7 +2007,10 @@ function PaperRow({
 }) {
   const attemptsLeft =
     test.max_attempts == null ? null : Math.max(0, test.max_attempts - test.attempts_used);
-  const exhausted = attemptsLeft === 0;
+  // An open attempt is resumed whatever the counts say; the limits are for a new one only.
+  const resumable = canResume(test);
+  const locked = test.is_locked && !resumable;
+  const exhausted = attemptsLeft === 0 && !resumable;
   const t = useT();
 
   const title = (
@@ -2052,7 +2074,7 @@ function PaperRow({
   );
 
   // In a card the action is a small button at the right of the details row, not a bar across the card.
-  const action = test.is_locked ? (
+  const action = locked ? (
     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 rounded-lg flex-shrink-0">
       <Lock className="w-3 h-3" /> {t('practice.action.upgrade')} <Sparkles className="w-3 h-3" />
     </span>
@@ -2068,7 +2090,7 @@ function PaperRow({
         compact ? 'h-6 px-2.5 text-[11px]' : 'h-8 px-3 text-xs',
       )}
     >
-      {t('practice.action.start')} <ChevronRight className={compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+      {resumable ? t('practice.action.resume') : t('practice.action.start')} <ChevronRight className={compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
     </span>
   );
 
@@ -2092,7 +2114,7 @@ function PaperRow({
 
   const shell = cn(
     compact ? 'flex h-full flex-col justify-between gap-3 rounded-xl border-2 p-3 animate-slideUp' : 'flex items-center gap-3 rounded-xl border-2 p-4 animate-slideUp',
-    test.is_locked || exhausted
+    locked || exhausted
       ? 'border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900'
       : 'border-orange-200 dark:border-orange-900/60 bg-gradient-to-r from-orange-50/70 to-white dark:from-orange-950/20 dark:to-gray-900 shadow-sm',
   );
@@ -2114,8 +2136,8 @@ function PaperRow({
 
   return (
     <Link
-      to={test.is_locked ? '/user/subscription' : testHref(test)}
-      state={{ from: here() }}
+      to={locked ? '/user/subscription' : testHref(test)}
+      state={paperLinkState(test)}
       className={cn(shell, 'group/paper transition-all hover:shadow-md hover:border-orange-400 dark:hover:border-orange-700')}
       style={{ animationDelay: `${index * 0.04}s` }}
     >

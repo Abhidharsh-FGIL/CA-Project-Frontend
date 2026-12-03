@@ -83,7 +83,7 @@ export function ButtonLink({
 }
 
 /** The footer of the public pages — the landing page and the terms page. */
-export function LandingFooter({ onLanding = true }: { onLanding?: boolean }) {
+export function LandingFooter({ onLanding = true, noPricing = false }: { onLanding?: boolean; noPricing?: boolean }) {
   const support = useSupport();
   const t = useT();
   return (
@@ -99,17 +99,20 @@ export function LandingFooter({ onLanding = true }: { onLanding?: boolean }) {
           <SectionLink to="home" onLanding={onLanding}>
             {t('landing.nav.home')}
           </SectionLink>
-          <SectionLink to="pricing" onLanding={onLanding}>
-            {t('landing.nav.pricing')}
-          </SectionLink>
+          {!noPricing && (
+            <SectionLink to="pricing" onLanding={onLanding}>
+              {t('landing.nav.pricing')}
+            </SectionLink>
+          )}
           <Link to={ROUTES.login}>{t('landing.nav.login')}</Link>
           <Link to={ROUTES.signup}>{t('landing.nav.cta')}</Link>
         </nav>
         <nav className="mge-footer-col" aria-label="Legal">
           <h5>{t('landing.footer.legal')}</h5>
-          <Link to="/terms">Terms &amp; Conditions</Link>
-          <Link to="/privacy">Privacy Policy</Link>
-          <Link to="/refund">Refund Policy</Link>
+          {/* The pricing-free pages link to each other, and not to the refund policy. */}
+          <Link to={noPricing ? '/app-terms' : '/terms'}>Terms &amp; Conditions</Link>
+          <Link to={noPricing ? '/app-privacy' : '/privacy'}>Privacy Policy</Link>
+          {!noPricing && <Link to="/refund">Refund Policy</Link>}
         </nav>
         <div className="mge-footer-col">
           <h5>{t('landing.footer.contact')}</h5>
@@ -131,7 +134,7 @@ export function LandingFooter({ onLanding = true }: { onLanding?: boolean }) {
   );
 }
 
-export function LandingHeader({ onLanding = true }: { onLanding?: boolean }) {
+export function LandingHeader({ onLanding = true, noPricing = false }: { onLanding?: boolean; noPricing?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -144,9 +147,11 @@ export function LandingHeader({ onLanding = true }: { onLanding?: boolean }) {
           <SectionLink to="home" onNavigate={() => setOpen(false)} onLanding={onLanding}>
             {t('landing.nav.home')}
           </SectionLink>
-          <SectionLink to="pricing" onNavigate={() => setOpen(false)} onLanding={onLanding}>
-            {t('landing.nav.pricing')}
-          </SectionLink>
+          {!noPricing && (
+            <SectionLink to="pricing" onNavigate={() => setOpen(false)} onLanding={onLanding}>
+              {t('landing.nav.pricing')}
+            </SectionLink>
+          )}
           <Link className="mge-login" to={ROUTES.login} onClick={() => setOpen(false)}>
             {t('landing.nav.login')}
           </Link>

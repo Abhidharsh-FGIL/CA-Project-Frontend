@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { buildUrl } from '@/lib/api';
 import { attemptsUsed, reportLocked } from '@/lib/plan-notice';
+import { canResume } from '@/lib/resume';
 import { showPlanNotice } from '@/lib/plan-notice-bus';
 import { reportIsLocked } from '@/lib/report-access';
 import { planAllowance } from '@/lib/plan-allowance';
@@ -1214,7 +1215,10 @@ export function UserEvalAssessmentPage() {
   // used to say it in a red line and leave a disabled button, which gave no way on.
   // An attempt in progress counts toward the limit, so `can_attempt` is false while one is open — but it can
   // be resumed, and the server lets it. Only a paper with nothing to resume is really out of attempts.
-  const attemptsSpent = !!assessment && !assessment.can_attempt && !assessment.in_progress_attempt_id;
+  // `can_resume` (or, from an older server, an open attempt id) means Resume: start is called straight away and the
+  // plan count and the attempt cap are not checked — they apply only to a new attempt.
+  const resumable = canResume(assessment);
+  const attemptsSpent = !!assessment && !assessment.can_attempt && !resumable;
   const attemptsNoticeShown = useRef(false);
   useEffect(() => {
     if (pageState !== 'landing' || !assessment || !attemptsSpent || attemptsNoticeShown.current) return;
@@ -1286,7 +1290,7 @@ export function UserEvalAssessmentPage() {
   // and a paper with no attempts left only opens the plans popup — neither needs the note.
   const freshNotice = useFreshQuestionsNotice(handleStart);
   const beginTest = () => {
-    if (attemptsSpent || assessment?.in_progress_attempt_id) handleStart();
+    if (attemptsSpent || resumable) handleStart();
     else freshNotice.request();
   };
 
@@ -1505,7 +1509,8 @@ export function UserEvalAssessmentPage() {
                 </button>
               )}
 
-              {!attemptsSpent && (
+              {/* Agreed to when the attempt began; resuming it does not ask again. */}
+              {!attemptsSpent && !resumable && (
                 <label className="mt-5 flex items-start gap-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -1521,16 +1526,16 @@ export function UserEvalAssessmentPage() {
 
               <button
                 onClick={beginTest}
-                disabled={!attemptsSpent && !agreed}
+                disabled={!attemptsSpent && !resumable && !agreed}
                 className="group w-full mt-5 bg-gradient-to-r from-brand-600 via-brand-400 to-brand-600 bg-[length:200%_auto] hover:bg-right-bottom text-white py-3.5 rounded-xl font-semibold transition-all duration-500 shadow-lg shadow-blue-200 dark:shadow-blue-900/40 hover:shadow-xl hover:shadow-blue-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
               >
                 <span className="inline-flex items-center justify-center gap-2">
                   {attemptsSpent
                     ? t('assessment.paper.begin.spent')
-                    : assessment.in_progress_attempt_id
+                    : resumable
                       ? t('assessment.paper.begin.resume')
                       : t('assessment.paper.begin.start')}
-                  {!attemptsSpent && !assessment.in_progress_attempt_id && (
+                  {!attemptsSpent && !resumable && (
                     <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform" />
                   )}
                 </span>

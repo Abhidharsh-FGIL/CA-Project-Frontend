@@ -13,6 +13,9 @@
  *
  * Deliberately left out, because the match sheet says so: everything Tamil Nadu-specific (state history, geography, economy,
  * current affairs), the Tamil paper, English literature and technical terms, and the railway-flavoured NTPC topics.
+ *
+ * TNPSC's General English is no longer borrowed either: CHSL's English Language units take CHSL's own uploaded questions
+ * only (`lib/unit-pool.ts` keeps every other route out of them too). The English units stay in `U` because they are CHSL's.
  */
 
 /** A CHSL unit's id without its tier prefix (`c1-` / `c2-`): the subject's name and the unit's name, slugged. */
@@ -172,38 +175,6 @@ const AWARENESS: Rule[] = [
   { any: ['basics of computers and computer applications', 'computer applications', 'computers', 'computer'], units: COMPUTER_UNITS },
 ];
 
-const ENGLISH: Rule[] = [
-  {
-    any: [
-      'vocabulary', 'synonyms', 'synonym', 'antonyms', 'antonym', 'homonyms', 'homophones', 'homonyms and homophones', 'one word substitution',
-      'one word substitutions', 'idioms', 'idioms and phrases', 'phrasal verbs', 'correct usage',
-    ],
-    units: [U.vocabulary],
-  },
-  { any: ['spelling', 'spellings', 'spelling of words', 'misspelt', 'misspelled'], units: [U.spelling] },
-  {
-    any: [
-      'grammar', 'concord', 'tense', 'tenses', 'parts of speech', 'sentence patterns', 'sentence pattern', 'clauses', 'phrases and clauses', 'articles',
-      'prepositions', 'modals', 'verbs', 'spot the error', 'error spotting', 'sentence improvement', 'blanks', 'fill in the blanks', 'question tags',
-      'punctuation', 'degrees of comparison', 'sentence types', 'agreement', 'common errors', 'transformation', 'transformation of sentences',
-    ],
-    units: [U.grammar],
-  },
-  {
-    any: [
-      'transformation', 'transformation of sentences', 'active and passive', 'active and passive voice', 'voice', 'direct and indirect', 'direct and indirect speech',
-      'reported speech', 'narration', 'jumbled sentences', 'jumbling', 'sentence rearrangement', 'synthesis', 'writing skills',
-    ],
-    units: [U.transformation],
-  },
-  {
-    any: [
-      'comprehension', 'reading comprehension', 'unseen passage', 'unseen passages', 'passage', 'cloze', 'cloze test', 'order of sentences',
-      'finding the right order of sentences', 'sentence completion',
-    ],
-    units: [U.comprehension],
-  },
-];
 
 /** What a unit id of another exam stands for, when its tags say nothing more. Keyed by the id without its exam prefix. */
 const UNIT_FALLBACK: Record<string, Unit[]> = {
@@ -234,10 +205,6 @@ const UNIT_FALLBACK: Record<string, Unit[]> = {
   'gs-economy-and-dev-admin': [U.economy],
   'apt-aptitude': [U.arithmetic],
   'apt-reasoning': [U.logical],
-  'en-vocabulary': [U.vocabulary],
-  'en-grammar': [U.grammar],
-  'en-writing': [U.transformation],
-  'en-comprehension': [U.comprehension],
 };
 
 /** Tags that rule a question out wherever they appear: content CHSL does not examine, or too narrow to be worth it. */
@@ -264,12 +231,13 @@ function key(s: unknown): string {
 
 const has = (hay: string, phrase: string) => hay.includes(` ${phrase} `);
 
-type Group = 'maths' | 'reasoning' | 'aptitude' | 'awareness' | 'english';
+type Group = 'maths' | 'reasoning' | 'aptitude' | 'awareness';
 
 /** Which family of bank questions a Subject belongs to, or null when it is none of the ones CHSL can borrow from. */
 function groupOf(subject: string): Group | null {
   if (!subject.trim()) return null;
-  if (has(subject, 'english') || has(subject, 'general english') || has(subject, 'english language')) return has(subject, 'tamil') ? null : 'english';
+  // English (TNPSC's General English) is not borrowed: CHSL's English Language units take CHSL's own questions only.
+  if (has(subject, 'english')) return null;
   if (has(subject, 'aptitude') && !has(subject, 'quantitative')) return 'aptitude';
   if (['mathematics', 'maths', 'quantitative aptitude', 'arithmetic'].some(p => has(subject, p))) return 'maths';
   if (['reasoning', 'general intelligence'].some(p => has(subject, p))) return 'reasoning';
@@ -286,7 +254,6 @@ const RULES: Record<Group, Rule[]> = {
   // TNPSC's one "Aptitude and Mental Ability" subject holds both; its Topic "Reasoning" names the whole second unit.
   aptitude: [...MATHS, ...REASONING, { any: ['reasoning'], units: [U.logical] }],
   awareness: AWARENESS,
-  english: ENGLISH,
 };
 
 export interface BankTags {

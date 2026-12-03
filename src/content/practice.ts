@@ -65,6 +65,7 @@ export const practice = defineContent('Practice & mock tests (exam page)', {
   'practice.action.take_again': { label: 'Exam page — Mock card button, after an attempt', default: 'Take again' },
   'practice.action.upgrade': { label: 'Exam page — Upgrade link on a locked paper', default: 'Upgrade' },
   'practice.action.upgrade_unlock': { label: 'Exam page — Upgrade button / tooltip on a locked mock', default: 'Upgrade to unlock' },
+  'practice.action.resume': { label: 'Exam page — Resume link / button on a paper with an open attempt', default: 'Resume' },
   'practice.action.no_attempts': { label: 'Exam page — Key-topic row when attempts are used up', default: 'No attempts' },
   'practice.action.no_attempts_left': { label: 'Exam page — Mock card / paper row when attempts are used up', default: 'No attempts left' },
 

@@ -787,6 +787,9 @@ export function clearAllNotificationsApi(): Promise<{ message: string; success: 
 /** Shape returned by GET /api/v1/user/courses/{id}/tests */
 export interface ApiTest {
   test_id: string;
+  /** An open attempt that can be resumed: show Resume and start it without checking the plan count (`canResume`). */
+  can_resume?: boolean | null;
+  in_progress_attempt_id?: string | null;
   name: string | null;
   course_id: string;
   source_type: string;
@@ -856,6 +859,8 @@ export interface ApiEvalAssessment {
   max_attempts: number | null;
   /** The person's open attempt on this assessment, when the list says so; the History list is the fallback. */
   in_progress_attempt_id?: string | null;
+  /** An open attempt that can be resumed: show Resume and start it without checking the plan count (`canResume`). */
+  can_resume?: boolean | null;
   /**
    * Where the admin placed the paper in the exam — present once the backend returns the
    * placement (BACKEND_WORK.md item 5). `tnpsc_unit_id` marks a unit paper; `tnpsc_section_name`
@@ -982,6 +987,8 @@ export interface AssessmentDetailResponse {
   pricing_type: string;
   course_id: string | null;
   in_progress_attempt_id?: string;
+  /** An open attempt that can be resumed: start it without checking the plan count or the attempt cap (`canResume`). */
+  can_resume?: boolean | null;
   in_progress_start_time?: string;
   in_progress_responses?: Array<{ question_id: string; answer: any }>;
   in_progress_question_ids?: string[];

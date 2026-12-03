@@ -49,9 +49,7 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
     expect(ga('Art and Culture of India')).toEqual(['general-awareness-culture-and-miscellaneous-general-knowledge']);
   });
 
-  it('puts TNPSC English and Aptitude questions in the matching units', () => {
-    expect(ids(tier1, { subject: 'English', chapter: 'Vocabulary', subtopic: 'Synonyms' })).toEqual(['english-language-vocabulary']);
-    expect(ids(tier1, { subject: 'General English', chapter: 'Reading Comprehension' })).toEqual(['english-language-comprehension']);
+  it('puts TNPSC Aptitude questions in the matching units', () => {
     expect(ids(tier1, { subject: 'Aptitude', chapter: 'Percentage' })).toEqual(['quantitative-aptitude-fundamental-arithmetic']);
     expect(ids(tier1, { subject: 'Aptitude and Mental Ability', chapter: 'Reasoning' })).toContain('general-intelligence-and-reasoning-logical-and-analytical-reasoning');
   });
@@ -82,10 +80,10 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
   });
 
   it('marks English Language questions as English whatever the paper language, and nothing else', () => {
-    expect(inLanguageSubjectUnit(tier1, { subject: 'English', chapter: 'Vocabulary' })).toBe(true);
+    expect(inLanguageSubjectUnit(tier1, { subject: 'English Language', topic: 'Vocabulary' })).toBe(true);
     expect(inLanguageSubjectUnit(tier2, { unit_id: 'c2-english-language-grammar' })).toBe(true);
     expect(inLanguageSubjectUnit(tier1, { subject: 'Mathematics', chapter: 'Percentage' })).toBe(false);
-    expect(inLanguageSubjectUnit(undefined, { subject: 'English', chapter: 'Vocabulary' })).toBe(false);
+    expect(inLanguageSubjectUnit(undefined, { subject: 'English Language', topic: 'Vocabulary' })).toBe(false);
   });
 
   it('a question that names a CHSL unit itself is not moved', () => {
@@ -94,8 +92,9 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
 
   it('counts the reachable bank per unit and selects by unit', () => {
     const bank = [
-      { subject: 'English', chapter: 'Vocabulary' },
-      { subject: 'English', chapter: 'Vocabulary' },
+      { subject: 'English Language', topic: 'Vocabulary' },
+      { subject: 'English Language', topic: 'Vocabulary', subtopic: 'Homonyms' },
+      { subject: 'General English', chapter: 'Vocabulary', unit_id: 'g4-en-vocabulary' },
       { subject: 'Mathematics', chapter: 'Number System' },
       { subject: 'தமிழ்', chapter: 'இலக்கணம்' },
     ];
@@ -122,9 +121,7 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
 
   it('gives every borrowed question its CHSL section on the test screen', () => {
     const sec = (q: any) => subjectIdForQuestion(tier1, q);
-    // A topic in three English units is still English.
-    expect(sec({ subject: 'English', chapter: 'Writing Skills' })).toBe('chsl-english');
-    expect(sec({ subject: 'English', chapter: 'Vocabulary' })).toBe('chsl-english');
+    expect(sec({ subject: 'English Language', topic: 'Vocabulary' })).toBe('chsl-english');
     expect(sec({ subject: 'Mathematics', chapter: 'Number System' })).toBe('chsl-quant');
     expect(sec({ subject: 'Aptitude', chapter: 'Percentage' })).toBe('chsl-quant');
     expect(sec({ subject: 'General Studies', chapter: 'Indian Polity' })).toBe('chsl-general-awareness');
@@ -136,10 +133,6 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
   });
 
   it('reads the most specific tag first, and the longest phrase in it', () => {
-    expect(ids(tier1, { subject: 'General English', chapter: 'Writing Skills', subtopic: 'Jumbled sentences' })).toEqual(['english-language-sentence-transformation']);
-    expect(ids(tier1, { subject: 'General English', chapter: 'Writing Skills', subtopic: 'Blanks' })).toEqual(['english-language-grammar']);
-    expect(ids(tier1, { subject: 'General English', chapter: 'Vocabulary', subtopic: 'Phrasal verbs' })).toEqual(['english-language-vocabulary']);
-    expect(ids(tier1, { subject: 'General English', chapter: 'Vocabulary', subtopic: 'Spelling of words' })).toEqual(['english-language-spelling']);
     expect(ids(tier1, { subject: 'Aptitude and Mental Ability', chapter: 'Reasoning', subtopic: 'Number series' })).toEqual(['general-intelligence-and-reasoning-series-and-patterns']);
     expect(ids(tier1, { subject: 'General Intelligence & Reasoning', chapter: 'Similarities and Differences' })).toEqual(['general-intelligence-and-reasoning-classification']);
   });
@@ -186,5 +179,43 @@ describe('CHSL units over the existing NTPC and TNPSC bank', () => {
     expect(unitIdsOf(tier1, { unit_id: 'c1-quantitative-aptitude-trigonometry', own_unit_id: 'n1-ma-geometry-and-mensuration', chsl_unit_ids: two })).toEqual([
       'c1-quantitative-aptitude-trigonometry',
     ]);
+  });
+
+  /** CHSL's English Language units take CHSL's own uploaded questions only; TNPSC's General English is no longer borrowed. */
+  describe('English Language units', () => {
+    it("places CHSL's own English questions, by tags or by their CHSL unit id", () => {
+      expect(ids(tier1, { subject: 'English Language', topic: 'Vocabulary', subtopic: 'Synonyms and antonyms' })).toEqual(['english-language-vocabulary']);
+      expect(ids(tier2, { subject: 'English Language', topic: 'Comprehension' })).toEqual(['english-language-comprehension']);
+      expect(ids(tier1, { unit_id: 'c1-english-language-grammar' })).toEqual(['english-language-grammar']);
+    });
+
+    it('takes no TNPSC English question, by any route', () => {
+      for (const stage of [tier1, tier2]) {
+        // By unit id (the bank's TNPSC English questions all carry one) …
+        expect(ids(stage, { subject: 'General English', chapter: 'Grammar', unit_id: 'g4-en-grammar' })).toEqual([]);
+        expect(ids(stage, { subject: 'General English', chapter: 'Vocabulary', unit_id: 'g2-en-vocabulary' })).toEqual([]);
+        // … by tags alone …
+        expect(ids(stage, { subject: 'General English', chapter: 'Reading Comprehension' })).toEqual([]);
+        expect(ids(stage, { subject: 'English', chapter: 'Vocabulary', subtopic: 'Synonyms' })).toEqual([]);
+        expect(ids(stage, { subject: 'General English', chapter: 'Writing Skills', subtopic: 'Jumbled sentences' })).toEqual([]);
+        // … or by an English Language tag on a question filed under a TNPSC unit.
+        expect(ids(stage, { subject: 'English Language', topic: 'Grammar', unit_id: 'g4-en-grammar' })).toEqual([]);
+      }
+      // Even when the server still sends CHSL English ids for it.
+      const server = ['c1-english-language-vocabulary', 'c2-english-language-vocabulary'];
+      expect(unitIdsOf(tier1, { subject: 'General English', chapter: 'Vocabulary', unit_id: 'g4-en-vocabulary', chsl_unit_ids: server })).toEqual([]);
+    });
+
+    it("keeps an already-taken paper's result, whose unit_id is the CHSL unit", () => {
+      expect(unitIdsOf(tier1, { subject: 'General English', unit_id: 'c1-english-language-grammar', own_unit_id: 'g4-en-grammar' })).toEqual([
+        'c1-english-language-grammar',
+      ]);
+    });
+
+    it('leaves the other sections borrowing as before', () => {
+      expect(ids(tier1, { subject: 'Aptitude and Mental Ability', chapter: 'Percentage', unit_id: 'g4-apt-aptitude' })).toEqual(['quantitative-aptitude-fundamental-arithmetic']);
+      expect(ids(tier1, { subject: 'General Studies', chapter: 'Indian Polity', unit_id: 'g4-gs-indian-polity' })).toEqual(['general-awareness-indian-polity-and-general-policy']);
+      expect(ids(tier1, { subject: 'Mathematics', chapter: 'Percentage', unit_id: 'n1-ma-percentage' })).toEqual(['quantitative-aptitude-fundamental-arithmetic']);
+    });
   });
 });
