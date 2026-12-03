@@ -9,6 +9,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ButtonLink, LandingFooter, LandingHeader } from './LandingShell';
 import { useSupport } from '@/content/support';
+import { LogoFull } from '@/components/brand/Brand';
 import './landing.css';
 
 export const WEBSITE = 'www.mygovexams.com';
@@ -35,8 +36,13 @@ function SupportLine({ kind }: { kind: 'email' | 'phone' }) {
   );
 }
 
-/** The closing "Contact Us" section — the same address and website on every legal page. */
-export function contactSection(intro: string): LegalSection {
+/**
+ * The closing "Contact Us" section — the same address and website on every legal page.
+ *
+ * `plainWebsite`: the website as text, not a link. The pages the mobile app opens (`/app-terms`, `/app-privacy`)
+ * must not lead to the site, whose home page sells plans.
+ */
+export function contactSection(intro: string, { plainWebsite = false }: { plainWebsite?: boolean } = {}): LegalSection {
   return {
     title: 'Contact Us',
     body: [
@@ -45,9 +51,13 @@ export function contactSection(intro: string): LegalSection {
       <SupportLine kind="phone" />,
       <>
         <strong>Website:</strong>{' '}
-        <a href={`https://${WEBSITE}`} target="_blank" rel="noopener noreferrer">
-          {WEBSITE}
-        </a>
+        {plainWebsite ? (
+          WEBSITE
+        ) : (
+          <a href={`https://${WEBSITE}`} target="_blank" rel="noopener noreferrer">
+            {WEBSITE}
+          </a>
+        )}
       </>,
     ],
   };
@@ -60,11 +70,15 @@ interface LegalPageProps {
   /** The opening paragraph, before the first numbered section. */
   lead: string;
   sections: LegalSection[];
-  /** The pricing-free versions (`/app-terms`, `/app-privacy`): no Pricing or Refund links in the header and footer. */
-  noPricing?: boolean;
+  /**
+   * The pages the mobile app opens (`/app-terms`, `/app-privacy`): the logo, the text and the contact details only —
+   * no menu, no footer links, no "Back to Home". Nothing on them may lead to the site, whose home page sells plans
+   * (an App Store reviewer must not be a tap or two from a web purchase).
+   */
+  standalone?: boolean;
 }
 
-export default function LegalPage({ title, effective, lead, sections, noPricing = false }: LegalPageProps) {
+export default function LegalPage({ title, effective, lead, sections, standalone = false }: LegalPageProps) {
   useEffect(() => {
     const previous = document.title;
     document.title = `${title} | MyGovExams`;
@@ -75,7 +89,17 @@ export default function LegalPage({ title, effective, lead, sections, noPricing 
 
   return (
     <div className="mge">
-      <LandingHeader onLanding={false} noPricing={noPricing} />
+      {standalone ? (
+        <header className="mge-header">
+          <div className="mge-container mge-nav">
+            <span className="mge-logo">
+              <LogoFull className="mge-logo-full" />
+            </span>
+          </div>
+        </header>
+      ) : (
+        <LandingHeader onLanding={false} />
+      )}
       <main className="mge-legal-main">
         <div className="mge-container">
           <article className="mge-legal">
@@ -97,15 +121,17 @@ export default function LegalPage({ title, effective, lead, sections, noPricing 
                 )}
               </section>
             ))}
-            <div className="mge-legal-back">
-              <ButtonLink to="/" secondary>
-                <ArrowLeft size={18} /> Back to Home
-              </ButtonLink>
-            </div>
+            {!standalone && (
+              <div className="mge-legal-back">
+                <ButtonLink to="/" secondary>
+                  <ArrowLeft size={18} /> Back to Home
+                </ButtonLink>
+              </div>
+            )}
           </article>
         </div>
       </main>
-      <LandingFooter onLanding={false} noPricing={noPricing} />
+      {!standalone && <LandingFooter onLanding={false} />}
     </div>
   );
 }

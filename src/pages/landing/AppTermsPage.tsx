@@ -1,9 +1,9 @@
 /**
  * Terms and Conditions without pricing: the public page at `/app-terms`.
  *
- * The same terms as `/terms` (TermsPage) less everything about plans and money: no "Payments and Subscriptions",
- * no "Refer & Earn", and no Pricing or Refund links around the page. Kept as its own text so it can differ from
- * `/terms` when the business wants it to.
+ * The page the iOS app opens. The same terms as `/terms` (TermsPage) less everything about plans and money: no
+ * "Payments and Subscriptions", no "Refer & Earn". Shown standalone — no menu, footer or link back to the site — so an
+ * App Store reviewer cannot reach the pricing from it. Kept as its own text so it can differ from `/terms`.
  */
 import LegalPage, { contactSection, type LegalSection } from './LegalPage';
 
@@ -67,7 +67,7 @@ const SECTIONS: LegalSection[] = [
       'We may update these terms when necessary. Continued use of the platform after changes are published indicates acceptance of the revised terms.',
     ],
   },
-  contactSection('For questions or support, please contact:'),
+  contactSection('For questions or support, please contact:', { plainWebsite: true }),
 ];
 
 export default function AppTermsPage() {
@@ -75,9 +75,9 @@ export default function AppTermsPage() {
     <LegalPage
       title="Terms and Conditions"
       effective="3 December 2026"
-      lead="Welcome to MyGovExams. By accessing or using our website, you agree to the following terms and conditions."
+      lead="Welcome to MyGovExams. By accessing or using our website and mobile app, you agree to the following terms and conditions."
       sections={SECTIONS}
-      noPricing
+      standalone
     />
   );
 }
