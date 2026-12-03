@@ -13,6 +13,7 @@ import { displayTitle } from '@/lib/display-title';
 import { registerHindi, registerTamil } from '@/lib/hindi-names';
 import { activeNtpcLanguage, isLanguageExamTitle, languageOfNtpcCode, ntpcLanguageOfTitle, type NtpcLanguage } from '@/lib/ntpc-level';
 import { ntpcLabel } from '@/config/rrb-ntpc';
+import { englishOfTamilEnglishTerm, isChslEnglishName } from '@/config/ssc-chsl';
 
 export const BILINGUAL_SEPARATOR = ' / ';
 
@@ -567,8 +568,10 @@ export function reportName(name: string | null | undefined): string {
  * pair for the chosen language (`name_hi`, `name_ta` on the category, sub-category and unit) or the sheet's, else the English.
  */
 export function ntpcNodeName(name: string, other: string | null, language: NtpcLanguage): string {
-  const en = isTamil(name) ? otherName(name) ?? name : name;
+  const en = isTamil(name) ? otherName(name) ?? englishOfTamilEnglishTerm(name) ?? name : name;
   if (language === 'english') return en;
+  // The English Language subject is English in every language's paper: its unit and topic names are not translated.
+  if (isChslEnglishName(en)) return en;
   if (language === 'hindi') return ntpcLabel(en, 'hindi');
   const ta = isTamil(name) ? name : other ?? otherName(en) ?? ntpcLabel(en, 'tamil');
   return ta && isTamil(ta) ? ta : en;

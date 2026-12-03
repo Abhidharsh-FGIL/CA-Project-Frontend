@@ -15,6 +15,8 @@ import { fromWireRow, toWireGroup, toWireStage, toWireSubject, toWireUnit } from
  */
 import { NTPC_LANGUAGE_LABEL, NTPC_LEVEL_LABEL, isLanguageExam, isNtpcGroup, isNtpcLanguage, ntpcLevelOf, paperNtpcLanguage, type NtpcLanguage, type NtpcLevel } from '@/lib/ntpc-level';
 import { api } from './api';
+import { isChslEnglishName } from '@/config/ssc-chsl';
+import { isSscChslGroup } from '@/lib/ntpc-level';
 import { parsePassMarkSettings, type ExamPassMarks, type PassMarkSettings, type PassMarkTable } from '@/config/pass-marks';
 import {
   LEVELS_HIDDEN,
@@ -26,6 +28,7 @@ import {
   TNPSC_LEVELS,
   findStage,
   findUnit,
+  stageUnits,
   unitDisplayName,
   subjectForUnit,
   unitTopics,
@@ -224,6 +227,19 @@ export function wireLanguage(tag: Pick<TnpscTagValue, 'group_id' | 'stage_id' | 
   const group = tag.group_id ?? groupOfStage(tag.stage_id);
   if (isLanguageExam(group) && isNtpcLanguage(tag.ntpc_language)) return tag.ntpc_language;
   return tag.track === 'mock' ? tag.language : null;
+}
+
+/**
+ * An SSC CHSL practice paper of the English Language subject: a unit or key topic of it, or its section. Its questions are
+ * English for every student, so it is not split by language — it is made once, for every language.
+ */
+export function isEnglishSubjectPlacement(tag: Pick<TnpscTagValue, 'group_id' | 'stage_id' | 'track' | 'scope' | 'unit_id' | 'section_name'>): boolean {
+  if (!isSscChslGroup(tag.group_id ?? groupOfStage(tag.stage_id)) || tag.track !== 'practice') return false;
+  if (tag.scope === 'section') return isChslEnglishName(tag.section_name);
+  if (tag.scope !== 'unit' && tag.scope !== 'topic') return false;
+  const found = findStage(tag.group_id ?? undefined, tag.stage_id ?? undefined);
+  const hit = stageUnits(found?.stage).find(u => u.unit.id === tag.unit_id);
+  return !!hit && (hit.unit.subject_ids?.includes('chsl-english') || isChslEnglishName(hit.sectionName));
 }
 
 // ─── Read tags off an API row ──────────────────────────────────────────────────
@@ -457,7 +473,7 @@ export function validateTnpscTag(tag: TnpscTagValue, questionCount?: number): Ta
 
   const taggedGroup = tag.group_id ?? groupOfStage(tag.stage_id);
   if (isNtpcGroup(taggedGroup) && !tag.ntpc_level) errors.push('Choose whether this paper is for Graduate or Under-Graduate aspirants, or for both.');
-  if (isLanguageExam(taggedGroup) && !tag.ntpc_language) errors.push('Choose the language of this paper — or Both languages.');
+  if (isLanguageExam(taggedGroup) && !tag.ntpc_language && !isEnglishSubjectPlacement(tag)) errors.push('Choose the language of this paper — or Both languages.');
 
   if (tag.track === 'practice') {
     if (!tag.scope) errors.push('Choose whether this covers one unit, one key topic or a whole section.');

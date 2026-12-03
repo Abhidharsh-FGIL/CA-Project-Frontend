@@ -60,7 +60,7 @@ import { TnpscTagFields } from '@/components/evaluation/TnpscTagFields';
 import { NTPC_LANGUAGE_LABEL, isLanguageExam, isNtpcLanguage, languageOfNtpcCode, questionNtpcLanguage, selectedNtpcLanguages, type NtpcLanguage } from '@/lib/ntpc-level';
 import { UnitPoolDiagnosis, UnitPoolPicker } from '@/components/evaluation/UnitPoolPicker';
 import { UnitMappingDialog } from '@/components/evaluation/UnitMappingDialog';
-import { EMPTY_TAG, describeTag, describeTagError, examTypeLabel, selectedLevels, suggestAssessmentTitle, tagAssessmentKeepingTopic, topicIdForUnit, validateTnpscTag, wireLanguage, type TnpscTagValue } from '@/lib/tnpscAdminApi';
+import { EMPTY_TAG, describeTag, describeTagError, examTypeLabel, selectedLevels, isUnknownTopicError, suggestAssessmentTitle, tagAssessmentKeepingTopic, topicIdForUnit, validateTnpscTag, wireLanguage, type TnpscTagValue } from '@/lib/tnpscAdminApi';
 import {
   MIN_UNIT_PAPER_QUESTIONS,
   isOfferableUnitPaper,
@@ -75,6 +75,7 @@ import {
   type TnpscSyllabusUnit,
 } from '@/config/tnpsc';
 import { findStage } from '@/config/tnpsc';
+import { isSscChslGroup } from '@/lib/ntpc-level';
 import {
   inLanguageSubjectUnit,
   inSelectedUnits,
@@ -86,7 +87,7 @@ import {
   unitWeightsFromSyllabus,
 } from '@/lib/unit-pool';
 import { getSyllabusChapters, getSyllabusSubjects } from '@/data/examSyllabus';
-import { bankCategoryCounts, officialCategoryOptions } from '@/lib/key-topics';
+import { bankCategoryCounts, keyTopicMatcher, officialCategoryOptions, unmatchedTopicNames } from '@/lib/key-topics';
 import { officialCategories } from '@/lib/taxonomyApi';
 import { useSyllabus } from '@/hooks/use-syllabus';
 import { fromLocalInput, scheduleProblem, whenLabel } from '@/lib/promotionalApi';
@@ -605,8 +606,24 @@ export function EvalAssessmentConfigPanel({ onCreated, onBack, initialTag, promo
   const categoryOptions = useMemo(() => {
     if (tnpscTag.scope !== 'topic' || !placedUnit) return null;
     const bank = bankCategoryCounts(tnpscStage, placedUnit, bankQuestions as any[]);
-    return officialCategoryOptions(officialCategories(syllabus, placedUnit.id), bank) ?? bank;
-  }, [tnpscTag.scope, placedUnit, tnpscStage, bankQuestions, syllabus]);
+    // SSC CHSL's topics are its upload sheets' Sub-category names (config/ssc-chsl.ts), which the server's official
+    // list does not yet follow ("Synonyms and antonyms" there; "Synonyms" and "Antonyms" in the sheets and the bank).
+    const officialNames = isSscChslGroup(tnpscTag.group_id)
+      ? unitTopics(tnpscStage, placedUnit).map(t => ({ name: t.name }))
+      : officialCategories(syllabus, placedUnit.id);
+    const official = officialCategoryOptions(officialNames, bank);
+    if (!official) return bank;
+    // Counted the way the paper draws them (`keyTopicMatcher`), so a topic shows the questions it will really get —
+    // an exact-name count read 0 for SSC CHSL topics whose questions name them in their subtopic.
+    const inUnit = (bankQuestions as any[]).filter(q => questionInUnit(tnpscStage, q, placedUnit));
+    return official.map(o => ({ name: o.name, count: inUnit.filter(keyTopicMatcher(o.name)).length }));
+  }, [tnpscTag.scope, tnpscTag.group_id, placedUnit, tnpscStage, bankQuestions, syllabus]);
+  /** The unit's bank names no key topic picks up — shown under the picker so a topic reading 0 can be traced. */
+  const unmatchedNames = useMemo(() => {
+    if (tnpscTag.scope !== 'topic' || !placedUnit || !categoryOptions) return null;
+    const inUnit = (bankQuestions as any[]).filter(q => questionInUnit(tnpscStage, q, placedUnit));
+    return unmatchedTopicNames(inUnit, categoryOptions.map(c => c.name));
+  }, [tnpscTag.scope, placedUnit, tnpscStage, bankQuestions, categoryOptions]);
 
   /**
    * Chapters to choose from: what the bank holds, then what the syllabus expects.
@@ -658,10 +675,11 @@ export function EvalAssessmentConfigPanel({ onCreated, onBack, initialTag, promo
   const matchingOf = (pool: any[], wanted: QuestionDifficulty | null = wantedDifficulty): any[] => {
     if (source === 'paper') return [];
     let qs = pool.filter((q: any) => matchesDifficulty(q, wanted));
-    // A key-topic paper is drawn from its category alone.
+    // A key-topic paper is drawn from its topic alone. Matched by name, not exact text: SSC CHSL's questions carry the
+    // topic in their subtopic (or as a code), not as the exact category name, and an exact match left the pool empty.
     if (tnpscTag.scope === 'topic' && tnpscTag.topic_id) {
-      const wanted = tnpscTag.topic_id.trim();
-      qs = qs.filter((q: any) => (q?.category ?? '').trim() === wanted);
+      const inTopic = keyTopicMatcher(tnpscTag.topic_id.trim());
+      qs = qs.filter(inTopic);
     }
     if (selectedChapters.length > 0) {
       qs = qs.filter((q: any) => selectedChapters.includes(q.chapter));
@@ -1083,7 +1101,7 @@ Create it anyway?`);
     // A promotional test is placed nowhere: the placement above only chose its questions. Left unplaced, it cannot
     // turn up in an exam's lists even on a server that does not yet hide promotional tests.
     const place = !promotional;
-    const result = await createAssessment.mutateAsync({
+    const createInput: Parameters<typeof createAssessment.mutateAsync>[0] = {
       title,
       testType: testType || undefined,
       isPromotional: promotional || undefined,
@@ -1164,7 +1182,19 @@ Create it anyway?`);
       price: !promotional && pricingType === 'paid' ? price : undefined,
       promoCode: !promotional && pricingType === 'paid' && promoCode.trim() ? promoCode.trim().toUpperCase() : undefined,
       promoDiscountPct: !promotional && pricingType === 'paid' && promoCode.trim() ? promoDiscountPct : undefined,
-    });
+    };
+    // The server checks a key topic against its own topic list, which can lag the upload sheets (SSC CHSL's "Antonyms"
+    // while it still lists "Synonyms and antonyms"). Refused, the paper is created as a plain unit paper instead; its
+    // title ("Vocabulary: Antonyms") carries the topic, and the placement below keeps it there the same way.
+    let result: Awaited<ReturnType<typeof createAssessment.mutateAsync>>;
+    try {
+      result = await createAssessment.mutateAsync(createInput);
+    } catch (err) {
+      if (!createInput.tnpscTopicId || !isUnknownTopicError(err)) throw err;
+      // Without the topic the server would deal a live pool from the whole unit (Synonyms, Idioms, … with the Antonyms),
+      // so the paper keeps the questions it was built with — all of them from the chosen topic.
+      result = await createAssessment.mutateAsync({ ...createInput, tnpscTopicId: undefined, poolMode: 'fixed', poolFilter: null });
+    }
 
     // Confirm the TNPSC placement. Non-fatal: the assessment exists either way,
     // but until it is tagged it will not appear under any group/stage. A promotional test is never placed.
@@ -1362,6 +1392,7 @@ Create it anyway?`);
                   onChange={setTnpscTag}
                   questionCount={effectiveCount || questionCount}
                   categoryOptions={categoryOptions}
+                  unmatchedNames={unmatchedNames}
                   hideTrack
                 />
                 {tnpscStage?.pattern && tnpscTag.track === 'mock' && (

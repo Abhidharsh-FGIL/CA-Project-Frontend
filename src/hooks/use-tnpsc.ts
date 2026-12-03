@@ -12,7 +12,8 @@ import {
   type TnpscMockOverview,
   type TnpscPracticeSubject,
 } from '@/lib/tnpscApi';
-import { ntpcFixedLevel, papersForNtpc, type NtpcPrefs } from '@/lib/ntpc-level';
+import { isSscChslGroup, ntpcFixedLevel, papersForNtpc, type NtpcPrefs } from '@/lib/ntpc-level';
+import { isChslEnglishName } from '@/config/ssc-chsl';
 import { TNPSC_GROUPS, type TnpscGroup } from '@/config/tnpsc';
 import { levelFromTitle, passMarkFor } from '@/config/pass-marks';
 import { usePassMarks } from '@/hooks/use-pass-marks';
@@ -118,6 +119,35 @@ export function useTnpscMockTests(groupId?: string, stageId?: string, language?:
  *
  * `language` is as for the mock tests: the other language paper's subject and papers are left out.
  */
+/**
+ * An SSC CHSL English Language paper: of the English subject, one of its units (`…english-language-…`) or its section.
+ * Its questions are English for every student, so it is one paper for every language — even where the server has
+ * stamped it "english" from its questions.
+ */
+function isChslEnglishPaper(groupId: string | undefined, subject: TnpscPracticeSubject, t: TnpscTest): boolean {
+  if (!isSscChslGroup(groupId)) return false;
+  return (
+    subject.subject_id === 'chsl-english' ||
+    isChslEnglishName(subject.subject_name) ||
+    /(^|-)english-language(-|$)/.test(t.unit_id ?? '') ||
+    isChslEnglishName(t.section_name)
+  );
+}
+
+/** The papers for the aspirant's level and language; an SSC CHSL English Language paper is kept whatever the language. */
+function papersForAspirant(
+  groupId: string | undefined,
+  prefs: NtpcPrefs | null,
+  subject: TnpscPracticeSubject,
+  tests: TnpscTest[],
+): TnpscTest[] {
+  if (!prefs?.language) return papersForNtpc(prefs, tests);
+  const anyLanguage = { ...prefs, language: null };
+  return tests.filter(t =>
+    isChslEnglishPaper(groupId, subject, t) ? papersForNtpc(anyLanguage, [t]).length > 0 : papersForNtpc(prefs, [t]).length > 0,
+  );
+}
+
 export function useTnpscPracticeTests(groupId?: string, stageId?: string, language?: ExamLanguage | null, ntpc?: NtpcPrefs | null) {
   const attempts = useAttemptSummaries();
   const ntpcPrefs = useNtpcFilter(groupId, ntpc);
@@ -139,7 +169,7 @@ export function useTnpscPracticeTests(groupId?: string, stageId?: string, langua
       })
       .map(s => ({
         ...s,
-        tests: applyAttemptHistory(papersForNtpc(ntpcPrefs, papersFor(language ?? null, s.tests)), attempts, t =>
+        tests: applyAttemptHistory(papersForAspirant(groupId, ntpcPrefs, s, papersFor(language ?? null, s.tests)), attempts, t =>
           passMarkFor({
             kind: 'practice',
             level: t.level ?? levelFromTitle(t.title),

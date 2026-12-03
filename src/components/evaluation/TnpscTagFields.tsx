@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -28,6 +28,7 @@ import {
   type TnpscScope,
   type TnpscTagValue,
 } from '@/lib/tnpscAdminApi';
+import { isEnglishSubjectPlacement } from '@/lib/tnpscAdminApi';
 import { NTPC_LANGUAGES, NTPC_LANGUAGE_LABEL, isLanguageExam, isNtpcGroup, ntpcFixedLevel, selectedNtpcLanguages, type NtpcLanguage } from '@/lib/ntpc-level';
 import { FULL_PAPER_BLEND, blendTargets, describeBlend } from '@/lib/difficulty-blend';
 import { blendTotal, selectedLevels } from '@/lib/tnpscAdminApi';
@@ -45,6 +46,8 @@ interface Props {
    * the bank can fill.
    */
   categoryOptions?: Array<{ name: string; count: number }> | null;
+  /** The unit's bank names that no key topic picks up, with counts — listed under the picker to trace a topic reading 0. */
+  unmatchedNames?: Array<{ name: string; count: number }> | null;
   /**
    * Whether the difficulty mix can be changed here. Only where a paper is being built - the dialog that
    * re-files an existing paper has no questions to pick, so it shows the standard mix as a note.
@@ -70,7 +73,7 @@ interface Props {
  * mock — is composed to the 20 / 30 / 50 blend rather than filtered to one
  * difficulty, and the panel says so before it is created.
  */
-export function TnpscTagFields({ value, onChange, questionCount, hideTrack, categoryOptions, editableBlend = true, className }: Props) {
+export function TnpscTagFields({ value, onChange, questionCount, hideTrack, categoryOptions, unmatchedNames, editableBlend = true, className }: Props) {
   const group = TNPSC_GROUPS.find(g => g.id === value.group_id);
   const stage = useMemo(
     () => findStage(value.group_id ?? undefined, value.stage_id ?? undefined)?.stage,
@@ -118,6 +121,15 @@ export function TnpscTagFields({ value, onChange, questionCount, hideTrack, cate
       ntpc_languages: isLanguageExam(groupId) ? (value.ntpc_languages ?? []) : [],
     });
   };
+
+  // An SSC CHSL English Language paper is one paper for every language: its questions are English.
+  const englishOnly = isEnglishSubjectPlacement(value);
+  useEffect(() => {
+    if (englishOnly && (value.ntpc_language !== 'both' || (value.ntpc_languages?.length ?? 0) > 0)) {
+      onChange({ ...value, ntpc_language: 'both', ntpc_languages: [] });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [englishOnly, value.ntpc_language, value.ntpc_languages?.length]);
 
   const pickedLanguages = selectedNtpcLanguages(value);
   const toggleLanguage = (lang: NtpcLanguage) => {
@@ -270,6 +282,13 @@ export function TnpscTagFields({ value, onChange, questionCount, hideTrack, cate
           </div>
           </>
           )}
+          {englishOnly ? (
+            <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
+              English Language papers are in English for every student, so there is no language to choose: one paper is made and
+              shown to Tamil, English and Hindi students alike.
+            </p>
+          ) : (
+          <>
           <Label className="pt-1 text-xs font-medium">
             Language <span className="text-red-500">*</span>
           </Label>
@@ -295,6 +314,8 @@ export function TnpscTagFields({ value, onChange, questionCount, hideTrack, cate
               ? `Tick as many languages as you need — ${pickedLanguages.length} assessments will be created, one for each (${pickedLanguages.map(l => NTPC_LANGUAGE_LABEL[l]).join(', ')}), each drawn from its own language's questions.`
               : 'Tick one or more languages to create an assessment for each. A paper made for one level or language has it in its title, which is how the portal knows whom to show it to.'}
           </p>
+          </>
+          )}
         </div>
       )}
 
@@ -447,6 +468,14 @@ export function TnpscTagFields({ value, onChange, questionCount, hideTrack, cate
                     ))}
                   </SelectContent>
                 </Select>
+                {unmatchedNames && unmatchedNames.length > 0 && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                    In this unit but under no key topic:{' '}
+                    {unmatchedNames.slice(0, 12).map(n => `${n.name} (${n.count})`).join(', ')}
+                    {unmatchedNames.length > 12 ? `, +${unmatchedNames.length - 12} more` : ''}. Merge them into a key topic on the
+                    Topic Names page.
+                  </p>
+                )}
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { useUserPortal } from '@/contexts/UserPortalContext';
 import { NtpcLevelChip, NtpcLevelDialog } from '@/components/user/NtpcLevelDialog';
 import { ntpcLabel, type NtpcNameLanguage } from '@/config/rrb-ntpc';
-import { isLanguageExam, useNtpcPrefs } from '@/lib/ntpc-level';
+import { isLanguageExam, isNtpcGroup, useNtpcPrefs } from '@/lib/ntpc-level';
 import { examLanguageOf } from '@/lib/exam-language';
 import { useExamLogo } from '@/hooks/use-exam-cards';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -316,9 +316,20 @@ export default function TnpscStagePage() {
   // Key Topics leads, then Practice, then Exam — the order the tabs are shown in. Opening the page with no tab
   // named lands on the first of them; the other two are named in the address.
   const tabParam = searchParams.get('tab');
-  // RRB NTPC has no Key Topics: it opens on Practice by Unit, and the tab is not offered.
+  // RRB NTPC has no Key Topics: the tab is not offered. SSC CHSL has it, but still opens on Practice by Unit as before.
+  // (`ntpc` above is true for both language exams; Key Topics is RRB NTPC's alone to lose.)
+  const hideKeyTopics = isNtpcGroup(groupId);
   const defaultTab: Tab = ntpc ? 'practice' : 'topics';
-  const tab: Tab = tabParam === 'exam' || tabParam === 'mock' ? 'exam' : tabParam === 'practice' ? 'practice' : defaultTab;
+  // `topics` is read too: SSC CHSL opens on Practice, so its Key Topics tab is named in the address — without this the
+  // click wrote `?tab=topics` and the page fell back to Practice. RRB NTPC has no Key Topics, so it stays on Practice.
+  const tab: Tab =
+    tabParam === 'exam' || tabParam === 'mock'
+      ? 'exam'
+      : tabParam === 'practice'
+        ? 'practice'
+        : tabParam === 'topics' && !hideKeyTopics
+          ? 'topics'
+          : defaultTab;
   const setTab = (t: Tab) => {
     setSearchParams(t === defaultTab ? {} : { tab: t }, { replace: true });
     // The drill belongs to the Practice track; carrying it into Exam would leave
@@ -578,7 +589,7 @@ export default function TnpscStagePage() {
 
         <div className="min-w-0 space-y-4">
           <div ref={pathRef} className="scroll-mt-4">
-            <TrackTabs tab={tab} onChange={setTab} hideTopics={ntpc} />
+            <TrackTabs tab={tab} onChange={setTab} hideTopics={hideKeyTopics} />
           </div>
 
           {isLoading ? (

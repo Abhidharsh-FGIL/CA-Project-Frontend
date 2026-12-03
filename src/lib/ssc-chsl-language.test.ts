@@ -84,3 +84,32 @@ describe('what the portal sends the server for the language', () => {
     expect(wireLanguage({ ...g4, track: 'practice' })).toBeNull();
   });
 });
+
+describe('SSC CHSL English Language is English in every language', async () => {
+  const { ntpcNodeName, bilingualTitle } = await import('@/lib/bilingual');
+  const { isEnglishSubjectPlacement } = await import('@/lib/tnpscAdminApi');
+  const { SSC_CHSL_GROUPS } = await import('@/config/ssc-chsl');
+  const sec = SSC_CHSL_GROUPS[0].stages[0].pattern!.sections;
+  const englishUnit = sec.find(s => s.subject_ids?.includes('chsl-english'))!.units![0].id;
+  const otherUnit = sec.find(s => !s.subject_ids?.includes('chsl-english'))!.units![0].id;
+
+  it('keeps English unit and category names in English in a Tamil or Hindi paper, and maps the Tamil ones back', () => {
+    for (const lang of ['tamil', 'hindi'] as const) {
+      expect(ntpcNodeName('Vocabulary', null, lang)).toBe('Vocabulary');
+      expect(ntpcNodeName('One-word substitution', null, lang)).toBe('One-word substitution');
+      expect(ntpcNodeName('Antonyms', null, lang)).toBe('Antonyms');
+    }
+    expect(ntpcNodeName('எதிர்ச்சொல்', null, 'tamil')).toBe('Antonyms');
+    expect(ntpcNodeName('சொல்லகராதி', null, 'tamil')).toBe('Vocabulary');
+    expect(bilingualTitle('SSC CHSL Tier-1 (Tamil) — Vocabulary · Simple')).toBe('SSC CHSL Tier-1 (Tamil) — Vocabulary · Simple');
+  });
+
+  it('an English Language practice paper is not split by language, and needs none', () => {
+    const tag = { ...CHSL, track: 'practice' as const, scope: 'unit' as const, unit_id: englishUnit };
+    expect(isEnglishSubjectPlacement(tag)).toBe(true);
+    expect(isEnglishSubjectPlacement({ ...tag, unit_id: otherUnit })).toBe(false);
+    expect(isEnglishSubjectPlacement({ ...tag, track: 'mock' as const })).toBe(false);
+    expect(validateTnpscTag({ ...tag, ntpc_language: null }).errors.join(' ')).not.toMatch(/language/i);
+    expect(validateTnpscTag({ ...tag, unit_id: otherUnit, ntpc_language: null }).errors.join(' ')).toMatch(/language/i);
+  });
+});

@@ -34,12 +34,15 @@ type U = readonly [name: string, topics: readonly string[]];
 
 // ─── Subjects and their units ────────────────────────────────────────────────
 
+// English Language takes SSC CHSL's own uploaded questions only, so each unit's topics are the sheets' own
+// Sub-category names (SSC_CHSL_T1_*_U0n_*.xlsx), in their code order (-s01, -s02, …). A key topic is then exactly
+// what the bank files questions under: "Synonyms" and "Antonyms" are two topics, as the sheets keep them.
 const ENGLISH: readonly U[] = [
-  ['Vocabulary', ['Synonyms and antonyms', 'Homonyms', 'One-word substitution', 'Idioms and phrases', 'Correct usage of words']],
-  ['Spelling', ['Correct and incorrect spellings', 'Detecting misspelt words']],
-  ['Grammar', ['Spot the error', 'Fill in the blanks', 'Sentence improvement', 'Grammar and sentence structure']],
-  ['Sentence Transformation', ['Active and passive voice', 'Direct and indirect speech', 'Sentence-part rearrangement']],
-  ['Comprehension', ['Cloze passage', 'Reading comprehension', 'Rearrangement of sentences in a passage']],
+  ['Vocabulary', ['Synonyms', 'Antonyms', 'Homonyms', 'One-word substitution', 'Idioms and phrases']],
+  ['Spelling', ['Spellings / detecting misspelt words']],
+  ['Grammar', ['Spot the error', 'Fill in the blanks', 'Improvement of sentences']],
+  ['Sentence Transformation', ['Active and passive voice', 'Direct and indirect narration', 'Shuffling of sentence parts']],
+  ['Comprehension', ['Cloze passage', 'Comprehension passage', 'Shuffling of sentences in a passage']],
 ];
 
 const REASONING: readonly U[] = [
@@ -397,3 +400,49 @@ export const SSC_CHSL_ENGLISH_NAMES: ReadonlySet<string> = new Set([
   'Sentence Transformation',
   'Comprehension',
 ]);
+
+/**
+ * Whether a name belongs to the English Language subject — its section, its units, their topics, and the usual names a sheet
+ * gives an English question's category ("Synonyms", "Antonyms", "Cloze test"). Such a name reads in English in every
+ * language's paper: an English question is not translated, and neither is what it is filed under. Case and "&"/"and" ignored.
+ */
+const englishKey = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const ENGLISH_NAME_KEYS: ReadonlySet<string> = new Set(
+  [
+    ...SSC_CHSL_ENGLISH_NAMES,
+    ...ENGLISH.flatMap(([unit, topics]) => [unit, ...topics]),
+    'Synonyms', 'Antonyms', 'Synonym', 'Antonym', 'Homonyms and homophones', 'One word substitution', 'One-word substitutions',
+    'Idioms', 'Phrases', 'Spelling', 'Spellings', 'Misspelt words', 'Error spotting', 'Spot the error', 'Sentence correction',
+    'Fill in the blank', 'Cloze test', 'Para jumbles', 'Sentence rearrangement', 'Active and passive voice', 'Voice',
+    'Narration', 'Direct and indirect speech', 'Reported speech', 'Reading comprehension', 'English', 'General English',
+    // The syllabus wording these topics had before they were matched to the sheets.
+    'Synonyms and antonyms', 'Correct usage of words', 'Correct and incorrect spellings', 'Detecting misspelt words',
+    'Sentence improvement', 'Grammar and sentence structure', 'Sentence-part rearrangement',
+    'Rearrangement of sentences in a passage',
+  ].map(englishKey),
+);
+export function isChslEnglishName(name: string | null | undefined): boolean {
+  return !!name && ENGLISH_NAME_KEYS.has(englishKey(name));
+}
+
+/**
+ * Tamil names a sheet may have given an English question's category (questions borrowed from TNPSC General English carry them):
+ * read back to English, so an SSC CHSL English paper shows "Antonyms", not "எதிர்ச்சொல்".
+ */
+const ENGLISH_FROM_TAMIL: Record<string, string> = {
+  'சொல்லகராதி': 'Vocabulary',
+  'சொல்லறிவு': 'Vocabulary',
+  'எதிர்ச்சொல்': 'Antonyms',
+  'எதிர்ச்சொற்கள்': 'Antonyms',
+  'ஒருபொருள் தரும் பல சொற்கள்': 'Synonyms',
+  'ஒத்த சொற்கள்': 'Synonyms',
+  'இலக்கணம்': 'Grammar',
+  'பொருள் உணர்தல்': 'Comprehension',
+  'எழுத்துப்பிழை': 'Spelling',
+  'மரபுத்தொடர்கள்': 'Idioms and phrases',
+  'பிழை திருத்தம்': 'Spot the error',
+};
+export function englishOfTamilEnglishTerm(name: string | null | undefined): string | null {
+  return (name && ENGLISH_FROM_TAMIL[name.trim()]) || null;
+}
+

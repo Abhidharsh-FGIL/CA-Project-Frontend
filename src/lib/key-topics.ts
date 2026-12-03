@@ -61,6 +61,69 @@ export function questionInTopic(q: any, topic: TnpscTopic): boolean {
 }
 
 /**
+ * Whether a bank question belongs to a key topic, given the topic as the admin chose it (a category name such as
+ * "Synonyms and antonyms", or its code "synonyms-and-antonyms").
+ *
+ * The question may carry that topic in `category` — as the name or as the code — or, as SSC CHSL's sheets upload it,
+ * in its subtopic, topic or chapter. Case, punctuation, "&"/"and" and hyphens are ignored. An exact `category` match
+ * (how TNPSC's questions are tagged) still matches. Build once per topic and test each question with the result.
+ */
+export function keyTopicMatcher(wanted: string): (q: any) => boolean {
+  const keys = new Set<string>();
+  const add = (s: string) => {
+    for (const k of [...spellings(s), ...spellings(s.replace(/-/g, ' '))]) {
+      keys.add(k);
+      // "Synonym" / "Synonyms", "Idiom" / "Idioms": a sheet may use either.
+      if (/[a-z]s$/.test(k)) keys.add(k.slice(0, -1));
+      else if (/[a-z]$/.test(k)) keys.add(`${k}s`);
+    }
+  };
+  add(wanted);
+  // A combined topic ("Synonyms and antonyms", "Idioms & phrases") also takes questions tagged with one of its parts,
+  // as the sheets often file them separately ("Synonyms", "Antonyms").
+  const parts = wanted.split(/\s+(?:and|&)\s+/i).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1) parts.forEach(add);
+  if (keys.size === 0) return () => false;
+  return (q: any) => {
+    for (const v of [q?.category, q?.sub_category, q?.subcategory, q?.subtopic, q?.topic, q?.chapter]) {
+      if (typeof v !== 'string' || !v.trim()) continue;
+      for (const s of [...spellings(v), ...spellings(v.replace(/-/g, ' '))]) if (keys.has(s)) return true;
+      // "Writing Skills – Prepositions": the leading piece names the group, the rest the topic.
+      for (const piece of v.split(/\s[–—-]\s|:\s/)) for (const s of spellings(piece)) if (keys.has(s)) return true;
+    }
+    return false;
+  };
+}
+
+/** The most specific name a question's own tags give its topic. */
+function ownTopicName(q: any): string | null {
+  for (const v of [q?.subtopic, q?.sub_category, q?.subcategory, q?.category, q?.chapter, q?.topic]) {
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return null;
+}
+
+/**
+ * The names the bank files a unit's questions under that no key topic picks up, with how many each holds — most
+ * first. What an admin checks when a topic reads 0: these are the names to merge into it on the Topic Names page.
+ */
+export function unmatchedTopicNames(
+  inUnit: any[],
+  topicNames: string[],
+): Array<{ name: string; count: number }> {
+  const matchers = topicNames.map(keyTopicMatcher);
+  const counts = new Map<string, number>();
+  for (const q of inUnit) {
+    if (matchers.some(m => m(q))) continue;
+    const name = ownTopicName(q) ?? '(no topic)';
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/**
  * How many bank questions each of a unit's topics can supply, by topic id.
  *
  * Only questions the bank places in the unit are counted, so a chapter of the same name in another
