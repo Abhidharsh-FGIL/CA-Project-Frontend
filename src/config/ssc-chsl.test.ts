@@ -116,6 +116,15 @@ describe('SSC CHSL in the catalog', () => {
   });
 });
 
+describe('SSC CHSL Number Systems key topics', () => {
+  it('are the Sub-categories the U13 question sheets file questions under, in both tiers', () => {
+    for (const n of [1, 2] as const) {
+      const unit = stageUnits(stage(n)).find(x => x.unit.id === `c${n}-quantitative-aptitude-number-systems` || x.unit.id === `c${n}-mathematical-abilities-number-systems`)!.unit;
+      expect(unit.topics!.map(t => t.name)).toEqual(['Computation of whole numbers', 'Decimals and fractions', 'Relationship between numbers']);
+    }
+  });
+});
+
 describe('SSC CHSL Tier I unit split', () => {
   it('every Tier I unit has a count, and each section adds up to its 25', () => {
     for (const sec of stage(1).pattern!.sections) {

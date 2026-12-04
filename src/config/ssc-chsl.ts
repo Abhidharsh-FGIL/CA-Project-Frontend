@@ -72,7 +72,8 @@ const ALGEBRA_GEOMETRY: readonly U[] = [
 ];
 
 const MATHS_START: readonly U[] = [
-  ['Number Systems', ['Whole numbers', 'Decimals and fractions', 'Relationship between numbers']],
+  // As the U13 question sheets file them (Sub-category -s01, -s02, -s03).
+  ['Number Systems', ['Computation of whole numbers', 'Decimals and fractions', 'Relationship between numbers']],
   [
     'Fundamental Arithmetic',
     [
@@ -97,7 +98,8 @@ const MATHS_START: readonly U[] = [
  * syllabus names it.
  */
 const MATHS_1: readonly U[] = [
-  ['Number Systems', ['Number systems', 'Fundamental arithmetic operations', 'Decimals and fractions']],
+  // As the U13 question sheets file them (Sub-category -s01, -s02, -s03).
+  ['Number Systems', ['Computation of whole numbers', 'Decimals and fractions', 'Relationship between numbers']],
   [
     'Fundamental Arithmetic',
     [
