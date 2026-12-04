@@ -358,17 +358,36 @@ function unitsFromBridge(stage: TnpscStage, c: Compiled, q: any, explicit: strin
   return first ? [first] : [];
 }
 
-const CHSL_ENGLISH_UNIT = /^c[12]-english-language-/;
+/**
+ * SSC CHSL's sections and the Subject a CHSL question of each is uploaded under. These units take CHSL's own questions
+ * only and no longer borrow RRB NTPC's or TNPSC's. Computer Knowledge (Tier II) is not listed: it still borrows NTPC's
+ * computer questions through `config/chsl-bank-bridge.ts`.
+ */
+const CHSL_OWN_ONLY: ReadonlyArray<readonly [unit: RegExp, subject: string]> = [
+  [/^c[12]-english-language-/, 'English Language'],
+  [/^c[12]-general-intelligence-and-reasoning-/, 'General Intelligence and Reasoning'],
+  [/^c[12]-quantitative-aptitude-/, 'Quantitative Aptitude'],
+  [/^c[12]-general-awareness-/, 'General Awareness'],
+];
 
 /**
- * Whether a question may sit in SSC CHSL's English Language units. They take CHSL's own English questions only — subject
- * "English Language", as the CHSL upload sheet writes it — and no longer borrow TNPSC's General English ones (their
- * subject is "General English" or "English", and their unit `g4-en-…` / `g2-en-…`). A CHSL unit id of either tier is
- * CHSL's own question.
+ * A Subject compared as written, case and spacing aside. Unlike `norm`, "&" and "and" stay different, so NTPC's
+ * "General Intelligence & Reasoning" is not taken for CHSL's "General Intelligence and Reasoning".
  */
-function chslOwnEnglish(q: any, explicit: string | null): boolean {
-  if (explicit) return /^c[12]-/.test(explicit);
-  return typeof q?.subject === 'string' && norm(q.subject) === norm('English Language');
+const subjectKey = (s: unknown): string =>
+  typeof s === 'string' ? s.toLowerCase().replace(/&/g, ' & ').replace(/[^a-z0-9&]+/g, ' ').trim() : '';
+
+/**
+ * Whether a CHSL unit may hold this question. A CHSL unit id of either tier is always CHSL's own (checked by the caller).
+ * Otherwise an own-only unit takes it only when it names no other exam's unit and its Subject is exactly that section's
+ * CHSL subject: the NTPC and TNPSC questions all carry their own unit id (`n1-…`, `g4-…`) or their own subject names
+ * ("Mathematics", "Aptitude", "General English", "General Intelligence & Reasoning"), so none of them gets in.
+ */
+function chslUnitTakes(unitId: string, q: any, explicit: string | null): boolean {
+  const own = CHSL_OWN_ONLY.find(([re]) => re.test(unitId));
+  if (!own) return true;
+  if (explicit) return false;
+  return subjectKey(q?.subject) === subjectKey(own[1]);
 }
 
 /** Where a question lands, and which route put it there. */
@@ -378,14 +397,14 @@ function placeQuestion(stage: TnpscStage, c: Compiled, q: any): { units: Compile
     // A question filed under another exam's copy of a shared unit still belongs to this exam's copy.
     const cu = c.byId.get(explicit) ?? c.byFamily.get(unitFamily(explicit));
     if (cu) return { units: [cu], via: 'unit_id' };
-    // SSC CHSL borrows RRB NTPC's and TNPSC's questions, which name those exams' units; their tags can still place them.
+    // SSC CHSL borrows RRB NTPC's computer questions, which name NTPC's units; their tags can still place them.
     if (!isChslStage(stage)) return { units: [], via: null };
   }
-  if (!isChslStage(stage) || chslOwnEnglish(q, explicit)) return placeByTags(stage, c, q, explicit);
-
-  // Every other route into a CHSL stage leaves the English Language units out.
   const placed = placeByTags(stage, c, q, explicit);
-  const units = placed.units.filter(cu => !CHSL_ENGLISH_UNIT.test(cu.unit.id));
+  // Every exam but SSC CHSL, and a CHSL question of the other tier ("c2-…" in a Tier I paper), as before.
+  if (!isChslStage(stage) || (explicit && /^c[12]-/.test(explicit))) return placed;
+
+  const units = placed.units.filter(cu => chslUnitTakes(cu.unit.id, q, explicit));
   return units.length > 0 ? { units, via: placed.via } : { units: [], via: null };
 }
 

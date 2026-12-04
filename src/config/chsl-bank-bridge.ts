@@ -14,8 +14,10 @@
  * Deliberately left out, because the match sheet says so: everything Tamil Nadu-specific (state history, geography, economy,
  * current affairs), the Tamil paper, English literature and technical terms, and the railway-flavoured NTPC topics.
  *
- * TNPSC's General English is no longer borrowed either: CHSL's English Language units take CHSL's own uploaded questions
- * only (`lib/unit-pool.ts` keeps every other route out of them too). The English units stay in `U` because they are CHSL's.
+ * Only Computer Knowledge (Tier II) still borrows: NTPC's computer questions. English Language, General Intelligence and
+ * Reasoning, Quantitative Aptitude and General Awareness take CHSL's own uploaded questions only (`lib/unit-pool.ts` keeps
+ * every other route out of them too), so their maths, reasoning and awareness rules are gone. Their units stay in `U`
+ * because they are CHSL's.
  */
 
 /** A CHSL unit's id without its tier prefix (`c1-` / `c2-`): the subject's name and the unit's name, slugged. */
@@ -70,141 +72,15 @@ interface Rule {
 
 const COMPUTER_UNITS: Unit[] = [U.computers, U.operatingSystems, U.office, U.internet];
 
-const MATHS: Rule[] = [
-  { any: ['number system', 'number systems', 'decimals', 'fractions', 'decimals and fractions', 'lcm', 'hcf', 'lcm and hcf', 'simplification', 'whole numbers'], units: [U.numbers] },
-  {
-    any: [
-      'ratio and proportion', 'ratio and proportions', 'ratio', 'proportion', 'percentage', 'percentages', 'simple interest', 'compound interest',
-      'simple and compound interest', 'profit and loss', 'profit', 'discount', 'time and work', 'time work and distance', 'time speed and distance',
-      'time and distance', 'speed', 'average', 'averages', 'partnership', 'mixture', 'alligation', 'square root', 'square roots', 'boats and streams',
-      'pipes and cisterns',
-    ],
-    units: [U.arithmetic],
-  },
-  { any: ['mensuration', 'area', 'areas', 'volume', 'volumes', 'surface area', 'perimeter'], units: [U.mensuration] },
-  { any: ['elementary algebra', 'algebra'], units: [U.algebra] },
-  { any: ['geometry', 'geometry and trigonometry', 'triangles', 'circles'], units: [U.geometry] },
-  { any: ['trigonometry', 'geometry and trigonometry', 'heights and distances', 'height and distance'], units: [U.trigonometry] },
-  {
-    any: ['data interpretation', 'elementary statistics', 'statistics', 'bar graph', 'pie chart', 'line graph', 'tables and graphs', 'histogram', 'maps and graph interpretation'],
-    units: [U.dataInterpretation],
-  },
-  { any: ['elementary statistics', 'statistics', 'data interpretation', 'mean median and mode', 'probability'], units: [U.statistics] },
+/** NTPC's computer questions (General Awareness → "Basics of Computers and Computer Applications"): the one borrowing left. */
+const COMPUTERS: Rule[] = [
+  { any: ['basics of computers and computer applications', 'basics of computers', 'computer applications', 'computers', 'computer'], units: COMPUTER_UNITS },
 ];
-
-const REASONING: Rule[] = [
-  { any: ['analogy', 'analogies'], units: [U.analogy] },
-  { any: ['classification', 'odd one out', 'odd man out', 'similarities and differences'], units: [U.classification] },
-  { any: ['number series', 'alphabetical series', 'alphabet series', 'letter series', 'series', 'pattern completion'], units: [U.series] },
-  {
-    any: ['coding and decoding', 'coding', 'decoding', 'jumbling', 'mathematical operations', 'arithmetical operations', 'symbol operations', 'word building'],
-    units: [U.coding],
-  },
-  {
-    any: [
-      'venn diagram', 'venn diagrams', 'non verbal reasoning', 'visual reasoning', 'directions and distances', 'direction sense', 'direction and distance',
-      'embedded figures', 'paper folding', 'mirror image', 'water image', 'dice', 'cubes',
-    ],
-    units: [U.spatial],
-  },
-  {
-    any: [
-      'syllogism', 'statement and conclusion', 'statements and conclusions', 'statement and courses of action', 'statement and course of action',
-      'decision making', 'analytical reasoning', 'puzzles', 'puzzle', 'data sufficiency', 'blood relations', 'relationships', 'relationship',
-      'clock and calendar', 'clock', 'calendar', 'ordering and ranking', 'ranking', 'logical reasoning', 'seating arrangement', 'inference', 'critical thinking',
-    ],
-    units: [U.logical],
-  },
-  { any: ['decision making', 'social intelligence', 'emotional intelligence'], units: [U.social] },
-  // NTPC files map and graph reading under reasoning; in CHSL it is the data-reading of Data Interpretation.
-  { any: ['maps and graph interpretation'], units: [U.dataInterpretation, U.statistics] },
-];
-
-const AWARENESS: Rule[] = [
-  {
-    any: [
-      'current events', 'current affairs', 'current events of national and international importance', 'games and sports', 'sports', 'awards', 'honours',
-      'famous personalities', 'personalities', 'flagship government programmes', 'government programmes', 'government schemes', 'schemes and policies', 'appointments',
-    ],
-    units: [U.currentAffairs],
-  },
-  {
-    any: [
-      'history', 'history of india', 'ancient india', 'medieval india', 'modern india', 'indian freedom struggle', 'freedom struggle', 'national movement',
-      'indian national movement', 'national leaders', 'history and culture of india',
-    ],
-    units: [U.history],
-  },
-  {
-    any: [
-      'art and culture', 'art and architecture', 'culture', 'indian literature', 'monuments', 'heritage', 'important monuments and places of india',
-      'science and technology', 'scientific and technological developments', 'general scientific and technological developments', 'latest inventions',
-      'common abbreviations', 'abbreviations',
-    ],
-    units: [U.culture],
-  },
-  {
-    any: [
-      'geography', 'physical geography', 'rivers', 'climate', 'monsoon', 'agriculture', 'minerals', 'environment', 'environmental issues', 'flora and fauna',
-      'flora', 'fauna', 'natural resources',
-    ],
-    units: [U.geography],
-  },
-  {
-    any: [
-      'polity', 'indian polity', 'constitution', 'fundamental rights', 'fundamental duties', 'parliament', 'judiciary', 'governance', 'united nations',
-      'un and other important world organizations', 'world organizations', 'world organisations', 'political parties', 'political system', 'election',
-      'elections',
-    ],
-    units: [U.polity],
-  },
-  {
-    any: [
-      'economy', 'indian economy', 'economics', 'banking', 'finance', 'finance commission', 'budget', 'national income', 'planning', 'niti aayog',
-      'five year plan', 'five year plans', 'land reforms', 'reserve bank', 'reserve bank of india', 'revenue', 'goods and services tax', 'gst', 'industrial growth',
-    ],
-    units: [U.economy],
-  },
-  {
-    any: [
-      'general science', 'physics', 'chemistry', 'biology', 'life science', 'botany', 'zoology', 'science in everyday life', 'everyday science',
-      'science and technology', 'scientific and technological developments', 'general scientific and technological developments',
-    ],
-    units: [U.science],
-  },
-  { any: ['basics of computers and computer applications', 'computer applications', 'computers', 'computer'], units: COMPUTER_UNITS },
-];
-
 
 /** What a unit id of another exam stands for, when its tags say nothing more. Keyed by the id without its exam prefix. */
 const UNIT_FALLBACK: Record<string, Unit[]> = {
   // RRB NTPC (`n1-`, `n2-`, `ng-`)
-  'ma-number-system': [U.numbers],
-  'ma-arithmetic': [U.arithmetic],
-  'ma-time-and-work': [U.arithmetic],
-  'ma-geometry-and-mensuration': [U.mensuration, U.geometry, U.trigonometry],
-  'ma-algebra': [U.algebra],
-  'ma-statistics': [U.dataInterpretation, U.statistics],
-  'gi-series-and-operations': [U.series, U.coding],
-  'gi-logical-reasoning': [U.logical],
-  'gi-analytical-reasoning': [U.logical],
-  'ga-current-affairs': [U.currentAffairs],
-  'ga-art-and-culture': [U.culture],
-  'ga-general-science': [U.science],
-  'ga-history': [U.history],
-  'ga-geography': [U.geography],
-  'ga-polity': [U.polity],
-  'ga-science-and-technology': [U.culture, U.science],
-  'ga-economy': [U.economy],
   'ga-computers': COMPUTER_UNITS,
-  // TNPSC (`g4-`, `g2-`)
-  'gs-general-science': [U.science],
-  'gs-geography': [U.geography],
-  'gs-history-and-inm': [U.history, U.culture],
-  'gs-indian-polity': [U.polity],
-  'gs-economy-and-dev-admin': [U.economy],
-  'apt-aptitude': [U.arithmetic],
-  'apt-reasoning': [U.logical],
 };
 
 /** Tags that rule a question out wherever they appear: content CHSL does not examine, or too narrow to be worth it. */
@@ -248,12 +124,12 @@ function groupOf(subject: string): Group | null {
   return awareness.some(p => has(subject, p)) ? 'awareness' : null;
 }
 
+/** Maths, reasoning and aptitude questions are no longer borrowed; of General Awareness, only computers. */
 const RULES: Record<Group, Rule[]> = {
-  maths: MATHS,
-  reasoning: REASONING,
-  // TNPSC's one "Aptitude and Mental Ability" subject holds both; its Topic "Reasoning" names the whole second unit.
-  aptitude: [...MATHS, ...REASONING, { any: ['reasoning'], units: [U.logical] }],
-  awareness: AWARENESS,
+  maths: [],
+  reasoning: [],
+  aptitude: [],
+  awareness: COMPUTERS,
 };
 
 export interface BankTags {
