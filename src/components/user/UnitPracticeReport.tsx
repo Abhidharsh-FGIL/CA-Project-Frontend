@@ -27,6 +27,7 @@ import { MathText } from '@/components/ui/MathText';
 import { OptionContent } from '@/components/ui/OptionContent';
 import { normaliseLineBreaks, splitExplanationSteps } from '@/lib/question-text';
 import { difficultyLabel } from '@/lib/eval-difficulty';
+import { reportLevels } from '@/lib/report-levels';
 import { MIXED_LABEL } from '@/config/tnpsc';
 import { PERFORMANCE_LABEL, passMarkFor, performanceOf, standingOf, type PassMark } from '@/config/pass-marks';
 import { usePassMarks } from '@/hooks/use-pass-marks';
@@ -253,7 +254,7 @@ export function UnitPracticeReport({
  * the topic the set is named for — a key-topic set, "இலக்கணம்: சொல்லிலக்கணம் · Mixed", is all one topic.
  */
 const categoryOf = (q: QuestionReviewItem, fallback: string | null) =>
-  (q.category ?? '').trim() || (q.topic ?? q.chapter ?? '').trim() || fallback || 'Other';
+  reportLevels(q).category || (q.topic ?? q.chapter ?? '').trim() || fallback || 'Other';
 
 /** The topic a key-topic set is named for: what follows the unit in "Unit: Topic · Level". Null for a unit set. */
 export function setTopicFromTitle(title: string | null | undefined): string | null {
@@ -263,7 +264,7 @@ export function setTopicFromTitle(title: string | null | undefined): string | nu
 }
 /** A question with no sub-category of its own. */
 const NO_SUBTOPIC = 'General';
-const subtopicOf = (q: QuestionReviewItem) => (q.subtopic ?? q.subtopic_name ?? '').trim() || NO_SUBTOPIC;
+const subtopicOf = (q: QuestionReviewItem) => reportLevels(q).subtopic || NO_SUBTOPIC;
 
 /**
  * The unit's categories, each a dropdown that opens to its subtopics.
@@ -511,6 +512,7 @@ function QuestionRecap({ model }: { model: AttemptReportModel }) {
               options: q.options,
               explanation: q.explanation,
             });
+            const levels = reportLevels(q);
             return (
               <li
                 key={q.question_id}
@@ -542,14 +544,14 @@ function QuestionRecap({ model }: { model: AttemptReportModel }) {
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                       {/* The category, then the subtopic under it — e.g. அணியிலக்கணம் · உவமை அணி. */}
-                      {q.category && (
+                      {levels.category && (
                         <span className="rounded bg-gray-50 px-1.5 py-0.5 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                          {reportName(q.category)}
+                          {reportName(levels.category)}
                         </span>
                       )}
-                      {(q.subtopic ?? q.subtopic_name) && (
+                      {levels.subtopic && (
                         <span className="rounded bg-blue-50 px-1.5 py-0.5 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                          {reportName(q.subtopic ?? q.subtopic_name)}
+                          {reportName(levels.subtopic)}
                         </span>
                       )}
                       {q.difficulty && (
