@@ -164,3 +164,26 @@ describe('SSC CHSL names in Tamil and Hindi', () => {
     }
   });
 });
+
+// The Sub-categories of the uploaded Tier I question sheets (SSC_CHSL_T1_*_Unn_*.xlsx), in code order (-s01, -s02, …).
+// A unit's key topics must be exactly these, or questions land under names the paper forms and reports do not know.
+describe('SSC CHSL key topics are the uploaded sheets’ Sub-categories', () => {
+  const SHEETS: Record<string, string[]> = {
+    'c1-english-language-comprehension': ["Cloze passage", "Comprehension passage", "Shuffling of sentences in a passage"],
+    'c1-english-language-grammar': ["Spot the error", "Fill in the blanks", "Improvement of sentences"],
+    'c1-english-language-sentence-transformation': ["Active and passive voice", "Direct and indirect narration", "Shuffling of sentence parts"],
+    'c1-english-language-spelling': ["Spellings / detecting misspelt words"],
+    'c1-english-language-vocabulary': ["Synonyms", "Antonyms", "Homonyms", "One-word substitution", "Idioms and phrases"],
+    'c1-general-awareness-culture-and-miscellaneous-general-knowledge': ["Indian art and culture", "Literature", "Important monuments and heritage", "Scientific research and developments", "India and neighbouring countries", "Sports (static)", "Famous personalities and firsts", "Organisations, abbreviations and important days"],
+    'c1-general-awareness-economy': ["Basic economic concepts", "Indian economy", "Banking and finance basics", "Budget and economic developments", "Government schemes and policies"],
+    'c1-general-awareness-general-science': ["Physics", "Chemistry", "Biology", "Everyday scientific observations and applications"],
+    'c1-general-awareness-geography': ["Indian geography", "World geography", "Physical geography", "Rivers, mountains, climate and natural resources", "Environment and ecology"],
+    'c1-general-awareness-history': ["Ancient Indian history", "Medieval Indian history", "Modern Indian history", "Indian freedom struggle"],
+    'c1-general-awareness-indian-polity-and-general-policy': ["Indian Constitution", "Fundamental rights and duties", "Parliament and government structure", "President, Prime Minister and judiciary", "Important constitutional provisions", "Constitutional bodies and local government"],
+    'c1-quantitative-aptitude-number-systems': ["Computation of whole numbers", "Decimals and fractions", "Relationship between numbers"],
+  };
+  it.each(Object.entries(SHEETS))('%s', (id, names) => {
+    const unit = stageUnits(stage(1)).find(x => x.unit.id === id)!.unit;
+    expect(unit.topics!.map(t => t.name)).toEqual(names);
+  });
+});

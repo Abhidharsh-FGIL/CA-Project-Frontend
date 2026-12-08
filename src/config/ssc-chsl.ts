@@ -130,19 +130,29 @@ const MATHS_2: readonly U[] = [
   ],
 ];
 
+// Each unit's topics are the Sub-categories of its uploaded question sheets (SSC_CHSL_T1_U21–U26_*.xlsx), in code order.
 const AWARENESS: readonly U[] = [
   ['Current Affairs', ['National and international events', 'Government schemes and initiatives', 'Awards and honours', 'Important appointments', 'Sports events and achievements']],
   ['History', ['Ancient Indian history', 'Medieval Indian history', 'Modern Indian history', 'Indian freedom struggle']],
-  ['Geography', ['Indian geography', 'World geography', 'Physical geography', 'Rivers, mountains, climate and natural resources']],
+  ['Geography', ['Indian geography', 'World geography', 'Physical geography', 'Rivers, mountains, climate and natural resources', 'Environment and ecology']],
   [
     'Indian Polity and General Policy',
-    ['Indian Constitution', 'Fundamental rights and duties', 'Parliament and government structure', 'President, Prime Minister and judiciary', 'Important constitutional provisions'],
+    ['Indian Constitution', 'Fundamental rights and duties', 'Parliament and government structure', 'President, Prime Minister and judiciary', 'Important constitutional provisions', 'Constitutional bodies and local government'],
   ],
-  ['Economy', ['Basic economic concepts', 'Indian economy', 'Banking and finance basics', 'Budget and economic developments']],
+  ['Economy', ['Basic economic concepts', 'Indian economy', 'Banking and finance basics', 'Budget and economic developments', 'Government schemes and policies']],
   ['General Science', ['Physics', 'Chemistry', 'Biology', 'Everyday scientific observations and applications']],
   [
     'Culture and Miscellaneous General Knowledge',
-    ['Indian art and culture', 'Literature', 'Important monuments and heritage', 'Scientific research and developments', 'India and neighbouring countries'],
+    [
+      'Indian art and culture',
+      'Literature',
+      'Important monuments and heritage',
+      'Scientific research and developments',
+      'India and neighbouring countries',
+      'Sports (static)',
+      'Famous personalities and firsts',
+      'Organisations, abbreviations and important days',
+    ],
   ],
 ];
 
