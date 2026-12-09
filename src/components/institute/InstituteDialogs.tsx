@@ -104,9 +104,11 @@ export function InstituteFormDialog({
     setTried(false);
   }, [open, institute]);
 
+  const cleanContact = contact.replace(/[\s()-]/g, '');
   const errors = {
     name: name.trim().length < 2 ? 'Enter the institute name' : null,
-    contact: PHONE.test(contact.replace(/[\s()-]/g, '')) ? null : 'Enter a 10-digit contact number',
+    // Optional: blank is fine, but a number that is given must be a real one.
+    contact: !cleanContact || PHONE.test(cleanContact) ? null : 'Enter a 10-digit contact number, or leave it blank',
     email: EMAIL.test(email.trim()) ? null : 'Enter a valid email address',
     password: editing ? null : passwordError(password),
   };
@@ -118,7 +120,7 @@ export function InstituteFormDialog({
     e.preventDefault();
     setTried(true);
     if (invalid) return;
-    const body = { name: name.trim(), contact_number: contact.replace(/[\s()-]/g, ''), email: email.trim().toLowerCase() };
+    const body = { name: name.trim(), contact_number: cleanContact, email: email.trim().toLowerCase() };
     try {
       const saved = editing
         ? await update.mutateAsync({ id: institute!.institute_id, body })
@@ -148,7 +150,7 @@ export function InstituteFormDialog({
               Sign-in address: <span className="font-semibold text-gray-700 dark:text-gray-200">{instituteLoginUrl(slug)}</span>
             </p>
           )}
-          <Field label="Contact number" error={tried ? errors.contact : null}>
+          <Field label="Contact number (optional)" error={tried ? errors.contact : null}>
             <input value={contact} onChange={e => setContact(e.target.value)} inputMode="tel" placeholder="98765 43210" className={FIELD} />
           </Field>
           <Field label="Email ID" error={tried ? errors.email : null}>

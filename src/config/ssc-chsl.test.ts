@@ -180,9 +180,15 @@ describe('SSC CHSL key topics are the uploaded sheets’ Sub-categories', () => 
     'c1-general-awareness-geography': ["Indian geography", "World geography", "Physical geography", "Rivers, mountains, climate and natural resources", "Environment and ecology"],
     'c1-general-awareness-history': ["Ancient Indian history", "Medieval Indian history", "Modern Indian history", "Indian freedom struggle"],
     'c1-general-awareness-indian-polity-and-general-policy': ["Indian Constitution", "Fundamental rights and duties", "Parliament and government structure", "President, Prime Minister and judiciary", "Important constitutional provisions", "Constitutional bodies and local government"],
+    'c1-quantitative-aptitude-data-interpretation': ["Tables and line graphs", "Bar diagrams", "Pie charts", "Histograms and frequency polygons"],
+    'c1-quantitative-aptitude-geometry': ["Triangles and their centres", "Congruence and similarity of triangles", "Circles, chords and tangents", "Lines, angles and polygons"],
+    'c1-quantitative-aptitude-trigonometry': ["Trigonometric ratios and standard values", "Standard identities", "Complementary angles", "Heights and distances"],
     'c1-quantitative-aptitude-number-systems': ["Computation of whole numbers", "Decimals and fractions", "Relationship between numbers"],
   };
   it.each(Object.entries(SHEETS))('%s', (id, names) => {
+    // Units both tiers have share the bank, so Tier II's carries the same key topics.
+    const twin = stageUnits(stage(2)).find(x => x.unit.id === id.replace(/^c1-/, 'c2-'));
+    if (twin) expect(twin.unit.topics!.map(t => t.name)).toEqual(names);
     const unit = stageUnits(stage(1)).find(x => x.unit.id === id)!.unit;
     expect(unit.topics!.map(t => t.name)).toEqual(names);
   });

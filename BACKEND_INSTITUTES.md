@@ -18,7 +18,7 @@ Nothing the institute sees is decided by the page. **Every institute call must b
 | `institute_id` | uuid, primary key |
 | `name` | required, 2–120 characters |
 | `slug` | unique, lowercase `a-z0-9-`, made from the name (below). Never changes after creation, even if the name is edited, so printed links keep working |
-| `contact_number` | 10-digit Indian mobile, stored without spaces. The portal sends it already cleaned |
+| `contact_number` | **Optional** (nullable). When given: 10-digit Indian mobile, stored without spaces; the portal sends it already cleaned. The portal sends `""` when the admin leaves it blank: store that as null, on `POST /` and on `PATCH`. |
 | `email` | unique (case-insensitive), stored lowercase. The institute's sign-in email |
 | `password_hash` | same hashing as admin and student passwords. Never returned by any endpoint |
 | `is_active` | default true. A blocked institute cannot sign in, and its tokens stop working |

@@ -60,15 +60,13 @@ const REASONING: readonly U[] = [
 
 const ALGEBRA_GEOMETRY: readonly U[] = [
   ['Algebra', ['Basic algebraic identities', 'Elementary surds', 'Graphs of linear equations']],
-  [
-    'Geometry',
-    ['Triangles and their centres', 'Congruence and similarity of triangles', 'Circles and chords', 'Tangents', 'Angles subtended by chords', 'Common tangents to circles'],
-  ],
+  // As the U16 / U18 question sheets file them; one bank serves both tiers.
+  ['Geometry', ['Triangles and their centres', 'Congruence and similarity of triangles', 'Circles, chords and tangents', 'Lines, angles and polygons']],
   [
     'Mensuration',
     ['Triangles and quadrilaterals', 'Regular polygons and circles', 'Prisms and pyramids', 'Cones and cylinders', 'Spheres and hemispheres', 'Rectangular parallelepipeds'],
   ],
-  ['Trigonometry', ['Trigonometric ratios', 'Degree and radian measures', 'Standard identities', 'Complementary angles', 'Heights and distances']],
+  ['Trigonometry', ['Trigonometric ratios and standard values', 'Standard identities', 'Complementary angles', 'Heights and distances']],
 ];
 
 const MATHS_START: readonly U[] = [
@@ -116,10 +114,10 @@ const MATHS_1: readonly U[] = [
     ],
   ],
   ['Algebra', ['Basic algebra']],
-  ['Geometry', ['Geometry']],
+  ['Geometry', ['Triangles and their centres', 'Congruence and similarity of triangles', 'Circles, chords and tangents', 'Lines, angles and polygons']],
   ['Mensuration', ['Mensuration']],
-  ['Trigonometry', ['Trigonometry']],
-  ['Data Interpretation', ['Tables, graphs and basic data interpretation']],
+  ['Trigonometry', ['Trigonometric ratios and standard values', 'Standard identities', 'Complementary angles', 'Heights and distances']],
+  ['Data Interpretation', ['Tables and line graphs', 'Bar diagrams', 'Pie charts', 'Histograms and frequency polygons']],
 ];
 const MATHS_2: readonly U[] = [
   ...MATHS_START,
