@@ -91,7 +91,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Rich, useT } from '@/content/useText';
 import { Strong } from '@/content/strong';
-import { bilingual, bilingualTitle, inLanguage, paperLangOf, paperName, paperTitle, unitIdLang, type PaperLang } from '@/lib/bilingual';
+import { bilingual, bilingualTitle, inLanguage, ntpcNodeName, paperLangOf, paperName, paperTitle, unitIdLang, type PaperLang } from '@/lib/bilingual';
 
 /**
  * /user/exams/:groupId/:stageId
@@ -725,7 +725,7 @@ function KeyTopicsTrack({
                 <SectionGlyph name={sec.name} badge={a.badge} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">{paperName(sec.name, lang)}</h3>
+                    <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100"><SecName name={sec.name} lang={lang} /></h3>
                     {sec.alternativeTo && (
                       <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-white/70 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 px-1.5 py-0.5 rounded-full">
                         {t('practice.section.alternative', { section: sec.alternativeTo })}
@@ -755,7 +755,7 @@ function KeyTopicsTrack({
                         <p className={cn('mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider', a.text)}>
                           {g.star && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden />}
                           {g.label ? `${t('practice.topics.unit_heading', { label: g.label })} · ` : ''}
-                          {paperName(g.name, lang)}
+                          <SecName name={g.name} lang={lang} />
                         </p>
                       )}
                       <ul className="overflow-hidden rounded-xl border border-gray-200 bg-white divide-y divide-gray-100 dark:border-gray-800 dark:bg-gray-900 dark:divide-gray-800">
@@ -777,11 +777,14 @@ function KeyTopicsTrack({
 
 function KeyTopicItem({ row, index, lang }: { row: KeyTopicRow; index: number; lang: PaperLang }) {
   const { topic, tests } = row;
+  // RRB NTPC and SSC CHSL read in the one language the aspirant chose; TNPSC in both, as its paper does.
+  const single = useContext(NtpcLangContext);
+  const name = single ? ntpcNodeName(topic.name, null, single) : paperName(topic.name, lang);
   // One paper: the topic is the paper, so the row starts it.
   if (tests.length === 1) {
     return (
       <li>
-        <KeyTopicLine test={tests[0]} number={index + 1} label={paperName(topic.name, lang)} />
+        <KeyTopicLine test={tests[0]} number={index + 1} label={name} />
       </li>
     );
   }
@@ -790,7 +793,7 @@ function KeyTopicItem({ row, index, lang }: { row: KeyTopicRow; index: number; l
     <li>
       <p className="flex items-center gap-3 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-900 dark:bg-gray-800/50 dark:text-gray-100">
         <span className="w-6 text-center text-[11px] font-bold tabular-nums text-gray-400">{index + 1}</span>
-        {paperName(topic.name, lang)}
+        {name}
       </p>
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
         {tests.map(t => (
@@ -826,6 +829,8 @@ function KeyTopicLine({
   const locked = test.is_locked && !resumable;
   const exhausted = attemptsLeft === 0 && !resumable;
   const recommended = useContext(RecommendedTests).has(test.test_id);
+  // In the one language the aspirant chose, a paper's title stays as it was made rather than gaining a Tamil half.
+  const single = useContext(NtpcLangContext);
   const t = useT();
 
   const status = test.is_completed
@@ -843,7 +848,7 @@ function KeyTopicLine({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{label ?? paperTitle(test.title, lang)}</span>
+          <span className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{label ?? (single ? test.title : paperTitle(test.title, lang))}</span>
           {recommended && (
             <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
               <Sparkles className="h-2.5 w-2.5" />
