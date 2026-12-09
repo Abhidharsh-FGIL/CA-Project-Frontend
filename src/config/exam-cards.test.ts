@@ -5,6 +5,7 @@ import {
   adminCardList,
   applyCard,
   builtInLanguages,
+  cardLanguages,
   entryId,
   examEntries,
   legacyEntries,
@@ -227,6 +228,16 @@ describe('small helpers', () => {
     expect(builtInLanguages('rrb-ntpc-cbt-1')).toEqual(['tamil', 'english', 'hindi']);
     expect(builtInLanguages('group-4')).toEqual(['tamil', 'english']);
     expect(builtInLanguages('gat-b')).toEqual([]);
+  });
+
+  it('orders a card English, Hindi, Tamil except TNPSC, which keeps Tamil first', () => {
+    expect(cardLanguages('rrb-ntpc-cbt-1')).toEqual(['english', 'hindi', 'tamil']);
+    expect(cardLanguages('rrb-ntpc-cbt-1-grad')).toEqual(['english', 'hindi', 'tamil']);
+    expect(cardLanguages('ssc-chsl-tier-1')).toEqual(['english', 'hindi', 'tamil']);
+    expect(cardLanguages('ssc-chsl-tier-1', ['tamil', 'english'])).toEqual(['english', 'tamil']);
+    expect(cardLanguages('group-4')).toEqual(['tamil', 'english']);
+    expect(cardLanguages('group-4', ['tamil', 'english'])).toEqual(['tamil', 'english']);
+    expect(cardLanguages('gat-b')).toEqual([]);
   });
 
   it('refuses an image that is the wrong kind or too big', () => {

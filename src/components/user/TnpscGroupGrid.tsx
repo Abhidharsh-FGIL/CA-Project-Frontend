@@ -13,7 +13,7 @@ import { useT } from '@/content/useText';
 import type { TnpscGroup } from '@/config/tnpsc';
 import { useOpenExamIds } from '@/hooks/use-exam-availability';
 import { useExamCards } from '@/hooks/use-exam-cards';
-import { builtInLanguages, entryId, examEntries, type ExamCard } from '@/config/exam-cards';
+import { cardLanguages, entryId, examEntries, type ExamCard } from '@/config/exam-cards';
 import { examEntryPath, type UpcomingExam } from '@/lib/exam-listing';
 
 /**
@@ -187,7 +187,7 @@ function CardFrame({
  * rather than a guess.
  */
 function examLanguages(groupId: string, card?: ExamCard): string[] {
-  return (card?.languages ?? builtInLanguages(groupId)).map(l => NTPC_LANGUAGE_NATIVE[l]);
+  return cardLanguages(groupId, card?.languages).map(l => NTPC_LANGUAGE_NATIVE[l]);
 }
 
 /** What a wrong answer costs in the exam's open stage ("0.33"), or null where it costs nothing. */

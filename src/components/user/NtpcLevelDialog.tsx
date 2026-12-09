@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, Check, GraduationCap, Languages } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { NTPC_LANGUAGES, NTPC_LANGUAGE_LABEL, NTPC_LANGUAGE_NATIVE, NTPC_LEVEL_LABEL, isNtpcLanguage, type NtpcLanguage, type NtpcLevel, type NtpcPrefs } from '@/lib/ntpc-level';
+import { NTPC_LANGUAGE_LABEL, NTPC_LANGUAGE_NATIVE, NTPC_LEVEL_LABEL, isNtpcLanguage, type NtpcLanguage, type NtpcLevel, type NtpcPrefs } from '@/lib/ntpc-level';
 import { cn } from '@/lib/utils';
 
 const LEVELS: Array<{ level: NtpcLevel; icon: typeof GraduationCap; line: string; note: string }> = [
@@ -32,6 +32,9 @@ function Option({ selected, onClick, children }: { selected: boolean; onClick: (
     </button>
   );
 }
+
+/** The order the languages are offered in: English, Hindi, Tamil (this dialog is for RRB NTPC and SSC CHSL, never TNPSC). */
+const DIALOG_ORDER: NtpcLanguage[] = ['english', 'hindi', 'tamil'];
 
 export function NtpcLevelDialog({
   open,
@@ -106,7 +109,7 @@ export function NtpcLevelDialog({
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Language of the papers</p>
             <div className="grid grid-cols-2 gap-2">
-              {NTPC_LANGUAGES.map(lang => (
+              {DIALOG_ORDER.map(lang => (
                 <Option key={lang} selected={language === lang} onClick={() => setLanguage(lang)}>
                   <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400">
                     <Languages className="h-5 w-5" />

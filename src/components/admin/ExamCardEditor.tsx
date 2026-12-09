@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import {
   EXAM_CARD_LIMITS,
   LOGO_TYPES,
-  builtInLanguages,
+  cardLanguages,
   logoFileProblem,
   slugify,
   validateExamCard,
@@ -69,7 +69,7 @@ function Text({
 export function ExamCardPreview({ card, comingSoon, index = 0 }: { card: ExamCard; comingSoon: boolean; index?: number }) {
   const tone = comingSoon ? MUTED : toneFor(card.id, index, card.tone);
   const logo = card.logo_url ? { src: logoSrc(card.logo_url), alt: card.name } : examLogo(card.id);
-  const languages = card.languages ?? builtInLanguages(card.id);
+  const languages = cardLanguages(card.id, card.languages);
   return (
     <div
       className={cn(

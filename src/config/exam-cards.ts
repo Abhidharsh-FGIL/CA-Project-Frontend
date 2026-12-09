@@ -98,6 +98,16 @@ export function builtInLanguages(groupId: string): NtpcLanguage[] {
   return [];
 }
 
+/** How an exam's card orders its languages: TNPSC leads with Tamil; every other exam reads English, Hindi, Tamil. */
+const CARD_ORDER: NtpcLanguage[] = ['english', 'hindi', 'tamil'];
+
+/** The languages an exam's card shows, in the card's order: the admin's list if it has one, else the built-in one. */
+export function cardLanguages(groupId: string, languages?: NtpcLanguage[] | null): NtpcLanguage[] {
+  const list = languages ?? builtInLanguages(groupId);
+  if (/^group-\d+$/.test(groupId)) return list;
+  return CARD_ORDER.filter(l => list.includes(l));
+}
+
 /** An exam with the admin's wording laid over the catalog's. A blank field leaves the catalog's alone. */
 export function applyCard(group: TnpscGroup, card?: ExamCard): TnpscGroup {
   if (!card) return group;
