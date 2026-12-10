@@ -443,6 +443,17 @@ export function UserShell({ children, headerAction }: UserShellProps) {
               </div>
             </div>
           </div>
+          {/* On a phone the Plans link is down in the bottom bar, so the sale also shows here: a tag on the header's
+              bottom edge at the top right, on every page (dashboard, exams, plans…), taking no room from the buttons. */}
+          {saleLive && (
+            <Link
+              to="/user/subscription"
+              className="sale-chip lg:hidden absolute right-3 top-full -mt-[14px] z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12px] font-extrabold uppercase leading-none tracking-wider text-[#ec5d1a] ring-1 ring-orange-200 shadow-md shadow-orange-900/25"
+            >
+              <Flame className="h-4 w-4" aria-hidden />
+              {t('nav.sale.mobile')}
+            </Link>
+          )}
         </header>
 
         {/* The only scrolling element — html/body are locked in index.css. */}

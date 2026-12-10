@@ -163,6 +163,13 @@ export function LandingHeader({ onLanding = true }: { onLanding?: boolean }) {
             {t('landing.nav.cta')} <ArrowRight size={16} />
           </ButtonLink>
         </nav>
+        {/* On a phone the Pricing link sits in the menu, so the sale shows here, at the top right, beside it. */}
+        {saleLive && (
+          <SectionLink to="pricing" className="mge-mobile-sale sale-chip" onLanding={onLanding}>
+            <Flame size={12} aria-hidden />
+            {t('landing.nav.mobileSale')}
+          </SectionLink>
+        )}
         <button
           className="mge-menu-button"
           aria-label={open ? 'Close menu' : 'Open menu'}

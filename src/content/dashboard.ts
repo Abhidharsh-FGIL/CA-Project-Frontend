@@ -34,6 +34,7 @@ export const dashboard = defineContent('Dashboard & exams', {
   'nav.plan.free.title': { label: 'Portal menu — free plan card title', default: 'Free Plan' },
   'nav.plan.free.note': { label: 'Portal menu — free plan card note', default: 'Mock tests not included in this plan.' },
   'nav.plan.upgradeNow': { label: 'Portal menu — free plan card button', default: 'Upgrade Now' },
+  'nav.sale.mobile': { label: 'Portal header (phone) — tag at the top right while a plan’s offer is on', default: 'Sale is live' },
   'nav.plan.upgrade': { label: 'Portal header — Upgrade button', default: 'Upgrade' },
 
   // ── Dashboard ───────────────────────────────────────────────────────────────────────────

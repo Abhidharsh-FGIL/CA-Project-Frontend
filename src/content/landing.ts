@@ -125,6 +125,7 @@ export const landing = defineContent('Landing page', {
   // ── Pricing ───────────────────────────────────────────────────────────────────
   'landing.pricing.title': { label: 'Pricing — heading', default: 'Simple Plans for Serious Preparation' },
   'landing.pricing.lead': { label: 'Pricing — line under the heading', default: 'Choose a plan that fits your goals.' },
+  'landing.nav.mobileSale': { label: 'Header (phone) — tag at the top right while a plan’s offer is on', default: 'Sale is live' },
   'landing.pricing.saleTag': { label: 'Header — tag beside Pricing on every page while a plan’s offer is on', default: 'Sale is live' },
   'landing.pricing.error': { label: 'Pricing — message when plans cannot load', default: "We couldn't load the plans just now." },
   'landing.topups.title': { label: 'Top-ups — heading', default: 'Need more tests?' },
