@@ -29,7 +29,7 @@ import {
   type SubscriptionPromoCode,
   getPlan,
 } from '@/data/userPortalSampleData';
-import { costPerMonth, perksFor, validityOf } from '@/lib/plans';
+import { costPerMonth, perksFor, planOffer, validityOf } from '@/lib/plans';
 import { cardFor, cycleShown } from '@/lib/plan-copy';
 import { getCurrentSubscription, validatePromo, type CurrentSubscription, type PromoValidation } from '@/lib/subscriptionApi';
 import { GST_LABEL, breakdownFrom, isGstInclusive } from '@/lib/gst';
@@ -154,9 +154,15 @@ export default function SubscriptionPage() {
 /** "free" → "Free", "unlimited" → "Unlimited" — the backend's words, with a capital. */
 const capital = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+/** The prices the user pays for a month and a year — the offer's while it is on. What "best value" and its saving compare. */
+function paidPrices(plan: SubscriptionPlanInfo): { month: number; year: number } {
+  return { month: getSubscriptionPlanPrice(plan, 'monthly'), year: getSubscriptionPlanPrice(plan, 'yearly') };
+}
+
 /** The yearly plan a buyer should take: a plan whose yearly price is below twelve months of monthly. */
 function isBestValue(plan: SubscriptionPlanInfo): boolean {
-  return plan.price_monthly > 0 && plan.price_yearly > 0 && plan.price_yearly < plan.price_monthly * 12;
+  const { month, year } = paidPrices(plan);
+  return month > 0 && year > 0 && year < month * 12;
 }
 
 async function handleDirectChange(
@@ -193,13 +199,16 @@ function OptionCard({
   const card = cardFor(plan, billing);
   const isFree = plan.price_monthly === 0;
   const price = getSubscriptionPlanPrice(plan, cycle);
+  // `price` is what the user pays — the offer's price while the offer is on; the plan's own price is then struck through.
+  const offer = planOffer(plan, cycle);
   const state = planCardState(plan.tier, userTier, billing, heldCycle);
   const holds = userTier === plan.tier;
   const Icon = isFree ? Gift : bestValue ? Crown : Gem;
   const months = plan.duration_days_yearly ? Math.round(plan.duration_days_yearly / 30) : null;
-  const priceOfMonths = plan.price_monthly > 0 ? Math.round(plan.price_yearly / plan.price_monthly) : null;
+  const paid = paidPrices(plan);
+  const priceOfMonths = paid.month > 0 ? Math.round(paid.year / paid.month) : null;
   const monthlyCost = costPerMonth(plan, cycle);
-  const saving = plan.price_monthly * 12 - plan.price_yearly;
+  const saving = paid.month * 12 - paid.year;
   // A paid plan is "current" only in the cycle the server says is held. When the cycle is not known, neither
   // card claims it — both offer to extend or renew instead.
   const isCurrent = (state === 'current' && (heldCycle !== null || isFree)) || (isFree && userTier === 'free');
@@ -235,7 +244,7 @@ function OptionCard({
           bestValue ? 'border-2 border-orange-500 shadow-lg shadow-orange-100 dark:shadow-orange-950/40' : 'border border-gray-200 dark:border-gray-800',
         )}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span
             className={cn(
               'grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl',
@@ -247,13 +256,29 @@ function OptionCard({
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
             {isFree ? plan.name : t(billing === 'yearly' ? 'account.subscription.card.title_yearly' : 'account.subscription.card.title_monthly', { name: plan.name })}
           </h2>
+          {/* The offer, at the right of the title row — unless "Your plan" holds that corner, when it goes under the title. */}
+          {offer.text && !showYourPlan && (
+            <span className="offer-badge ml-auto inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-900">{offer.text}</span>
+          )}
         </div>
+        {offer.text && showYourPlan && (
+          <p className="offer-badge mt-3 inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-900">{offer.text}</p>
+        )}
 
         <p className="mt-4 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100">
-          {fmt(price)}
+          {offer.listPrice !== null && (
+            <span className="mr-2.5 align-middle text-[28px] font-bold text-red-500 line-through decoration-red-500 decoration-2 dark:text-red-400">{fmt(offer.listPrice)}</span>
+          )}
+          {/* With an offer on, the price paid reads in green beside the plan's own price, struck out in red. */}
+          <span className={offer.offerPrice !== null ? 'text-emerald-600 dark:text-emerald-400' : undefined}>{fmt(price)}</span>
           {!isFree && <span className="ml-1 text-sm font-semibold text-gray-500 dark:text-gray-400">{t(billing === 'yearly' ? 'account.subscription.card.per_year' : 'account.subscription.card.per_month')}</span>}
           {!isFree && <span className="ml-1.5 text-sm font-semibold text-gray-500 dark:text-gray-400">{GST_LABEL}</span>}
         </p>
+        {offer.saving !== null && (
+          <p className="mt-2 inline-block w-fit rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            You save {fmt(offer.saving)}
+          </p>
+        )}
         {bestValue && monthlyCost !== null && saving > 0 && (
           <p className="mt-2 inline-block rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
             {t('account.subscription.card.saving', { monthly: fmt(monthlyCost), saving: fmt(saving) })}

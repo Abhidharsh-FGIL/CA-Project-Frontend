@@ -1247,6 +1247,7 @@
    reserves two lines and the prices below it stay level across cards. */
 .mge .mge-plan-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   min-height: 64px;
@@ -1282,6 +1283,17 @@
   font-size: clamp(36px, 3.2vw, 46px);
   font-weight: 800;
   letter-spacing: -0.02em;
+  /* Old price, price, "/ month" on one baseline; if the card is too narrow, "/ month" wraps as one piece, close under. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  line-height: 1.1;
+}
+
+/* With an old price beside it, the row is a little smaller so all three fit a narrow card. */
+.mge .mge-price:has(.mge-price-was) {
+  font-size: clamp(30px, 2.6vw, 40px);
 }
 
 .mge .mge-price span {
@@ -1289,6 +1301,58 @@
   font-weight: 500;
   letter-spacing: normal;
   color: var(--mge-muted);
+  white-space: nowrap;
+}
+
+/* "Sale is live" beside Pricing in the header (and its phone menu), on every page with the header. */
+.mge .mge-nav-sale {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  color: #fff;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-shadow: 0 3px 10px -4px rgba(239, 68, 68, 0.6);
+}
+
+/* A plan's offer: its line above the price, and its price struck through beside the one charged. */
+.mge .mge-offer-text {
+  /* The last item of the heading row, pushed to its right end; on a narrow card the row wraps it under the name. */
+  margin: 0 0 0 auto;
+  max-width: 100%;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  box-shadow: inset 0 0 0 1px #a7f3d0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mge .mge-price-was {
+  font-size: 0.65em;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  color: #ef4444;
+}
+
+/* With an offer shown, the price charged is green beside the red struck-out one. */
+.mge .mge-price-now {
+  font-weight: inherit;
+  color: #059669;
 }
 
 /* The pitch under the price: a headline, a sentence, then the list. */
@@ -2148,4 +2212,28 @@
   .mge .mge-ref-mock { transform: none; }
   .mge .mge-ref-steps { grid-template-columns: 1fr; margin-top: 24px; }
   .mge .mge-ref-steps li:not(:last-child)::after { display: none; }
+}
+
+/* The exam that has just gone live (SSC CHSL): its name in the brand orange, with a small pulsing "New" tag. */
+.mge .mge-live-new {
+  color: #ea580c;
+}
+.mge .mge-new-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  vertical-align: middle;
+  animation: offer-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mge .mge-new-tag { animation: none; }
 }

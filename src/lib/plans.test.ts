@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SUBSCRIPTION_PLANS, type SubscriptionPlanInfo } from '@/data/userPortalSampleData';
-import { durationText, offeredPlans, perksFor, planDetails, planFromApi, plansFromApi, yearlySavings, type ApiSubscriptionPlan } from '@/lib/plans';
+import { SUBSCRIPTION_PLANS, getSubscriptionPlanPrice, type SubscriptionPlanInfo } from '@/data/userPortalSampleData';
+import { durationText, offeredPlans, perksFor, planDetails, planFromApi, planOffer, plansFromApi, yearlySavings, type ApiSubscriptionPlan } from '@/lib/plans';
 
 const api = (over: Partial<ApiSubscriptionPlan>): ApiSubscriptionPlan => ({
   plan_id: 'p',
@@ -249,5 +249,36 @@ describe('planDetails — everything the plan data says, for the cycle being loo
     [7, '7 days'],
   ])('writes %i days as %s', (n, text) => {
     expect(durationText(n)).toBe(text);
+  });
+});
+
+describe('plan offer', () => {
+  it('while on, the user pays the offer price; the plan price is struck out and the saving shown', () => {
+    const plan = planFromApi({
+      ...ULTIMATE,
+      price_monthly: 149,
+      price_yearly: 999,
+      discount_price_monthly: 99,
+      discount_price_yearly: 799,
+      offer_valid: true,
+      offer_text: 'Limited time offer !',
+    } as ApiSubscriptionPlan)!;
+    expect(planOffer(plan, 'monthly')).toEqual({ text: 'Limited time offer !', offerPrice: 99, listPrice: 149, saving: 50 });
+    expect(planOffer(plan, 'yearly')).toEqual({ text: 'Limited time offer !', offerPrice: 799, listPrice: 999, saving: 200 });
+    expect(getSubscriptionPlanPrice(plan, 'monthly')).toBe(99);
+    expect(getSubscriptionPlanPrice(plan, 'yearly')).toBe(799);
+  });
+
+  it('shows no offer price for 0, for one not below the plan price, or for older data without the fields', () => {
+    const none = { text: null, offerPrice: null, listPrice: null, saving: null };
+    const zero = planFromApi({ ...ULTIMATE, price_monthly: 149, discount_price_monthly: 0, offer_valid: false, offer_text: null } as ApiSubscriptionPlan)!;
+    expect(planOffer(zero, 'monthly')).toEqual(none);
+    expect(getSubscriptionPlanPrice(zero, 'monthly')).toBe(149);
+    const higher = planFromApi({ ...ULTIMATE, price_monthly: 149, discount_price_monthly: 199 } as ApiSubscriptionPlan)!;
+    expect(planOffer(higher, 'monthly').offerPrice).toBeNull();
+    expect(getSubscriptionPlanPrice(higher, 'monthly')).toBe(149);
+    const off = planFromApi({ ...ULTIMATE, offer_valid: false, offer_text: 'Stale' } as ApiSubscriptionPlan)!;
+    expect(planOffer(off, 'yearly').text).toBeNull();
+    expect(planOffer(planFromApi(ULTIMATE as ApiSubscriptionPlan)!, 'yearly')).toEqual(none);
   });
 });

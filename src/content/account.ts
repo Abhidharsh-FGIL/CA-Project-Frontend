@@ -16,6 +16,7 @@ export const account = defineContent('Account, plans & more', {
   'account.subscription.card.extend_monthly': { label: 'Subscription — button — extend the monthly plan you hold', default: 'Extend Monthly — {price}', vars: ['price'] },
   'account.subscription.card.choose_monthly': { label: 'Subscription — button — buy the monthly plan', default: 'Choose Monthly — {price}', vars: ['price'] },
   'account.subscription.card.current': { label: 'Subscription — button — plan you already hold', default: '✓ Current Plan' },
+  'account.subscription.card.sale_tag': { label: 'Navigation — tag on the Plans link of every page while a plan’s offer is on', default: 'Sale is live' },
   'account.subscription.card.your_plan': { label: 'Subscription — badge on the plan you hold', default: 'Your plan' },
   'account.subscription.card.best_value': { label: 'Subscription — best-value ribbon on the yearly card', default: 'Best Value · {months} Months for the Price of {priceOfMonths}', vars: ['months', 'priceOfMonths'] },
   'account.subscription.card.title_yearly': { label: 'Subscription — card title — yearly plan', default: '{name} Yearly', vars: ['name'] },

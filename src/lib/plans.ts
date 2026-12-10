@@ -13,6 +13,7 @@
 import {
   SUBSCRIPTION_PLANS,
   TIER_ORDER,
+  getSubscriptionPlanPrice,
   type PlanFeatures,
   type PlanCard,
   type PlanLimits,
@@ -31,6 +32,13 @@ export interface ApiSubscriptionPlan {
   highlight: boolean;
   price_monthly: number | null;
   price_yearly: number | null;
+  /** The offer's display price per cycle; 0 = no discount. Missing on older cached data: read as 0. */
+  discount_price_monthly?: number | null;
+  discount_price_yearly?: number | null;
+  /** Whether the offer is on. Missing on older cached data: read as false. */
+  offer_valid?: boolean | null;
+  /** The offer's line; the server sends null when `offer_valid` is false. */
+  offer_text?: string | null;
   duration_days_monthly?: number;
   duration_days_yearly?: number;
   perks: string[] | null;
@@ -119,6 +127,9 @@ export function planFromApi(p: ApiSubscriptionPlan): SubscriptionPlanInfo | null
     tagline: text(p.tagline) ?? base.tagline,
     price_monthly: p.price_monthly ?? p.price ?? base.price_monthly,
     price_yearly: p.price_yearly ?? base.price_yearly,
+    discount_price_monthly: positive(p.discount_price_monthly),
+    discount_price_yearly: positive(p.discount_price_yearly),
+    offer_text: p.offer_valid === true ? text(p.offer_text) : null,
     highlight: !!p.highlight,
     // An inactive plan is not sold, but its existing holders still resolve to it.
     legacy: p.active === false,
@@ -150,6 +161,29 @@ export function planFromApi(p: ApiSubscriptionPlan): SubscriptionPlanInfo | null
     limits_yearly: limitsOf(f.yearly),
     duration_days_monthly: days(p.duration_days_monthly),
     duration_days_yearly: days(p.duration_days_yearly),
+  };
+}
+
+/** A price above 0, else 0: a missing, null or nonsense discount price is no discount. */
+const positive = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+
+/**
+ * The offer on one card: its line, and — while the offer's price is above 0 and below the plan's own — the price the
+ * user pays (`offerPrice`), the plan's own price it replaces (`listPrice`, shown struck through) and the saving.
+ * Nulls when there is no such price, so nothing is drawn (no "₹0", no empty space).
+ */
+export function planOffer(
+  plan: SubscriptionPlanInfo,
+  billing: 'monthly' | 'yearly',
+): { text: string | null; offerPrice: number | null; listPrice: number | null; saving: number | null } {
+  const list = billing === 'yearly' ? plan.price_yearly : plan.price_monthly;
+  const offer = billing === 'yearly' ? plan.discount_price_yearly : plan.discount_price_monthly;
+  const on = !!offer && offer > 0 && offer < list;
+  return {
+    text: plan.offer_text ?? null,
+    offerPrice: on ? offer! : null,
+    listPrice: on ? list : null,
+    saving: on ? list - offer! : null,
   };
 }
 
@@ -211,8 +245,9 @@ export function offeredPlans(plans: SubscriptionPlanInfo[]): SubscriptionPlanInf
  */
 export function yearlySavings(plans: SubscriptionPlanInfo[]): { min: number; max: number } | null {
   const pcts = plans
-    .filter(p => p.price_monthly > 0 && p.price_yearly > 0 && p.price_yearly < p.price_monthly * 12)
-    .map(p => Math.round((1 - p.price_yearly / (p.price_monthly * 12)) * 100))
+    .map(p => ({ month: getSubscriptionPlanPrice(p, 'monthly'), year: getSubscriptionPlanPrice(p, 'yearly') }))
+    .filter(p => p.month > 0 && p.year > 0 && p.year < p.month * 12)
+    .map(p => Math.round((1 - p.year / (p.month * 12)) * 100))
     .filter(pct => pct > 0);
   return pcts.length ? { min: Math.min(...pcts), max: Math.max(...pcts) } : null;
 }
@@ -317,7 +352,8 @@ export function validityLabel(plan: SubscriptionPlanInfo, billing: 'monthly' | '
 
 /** Price per month of a cycle, rounded — "₹167" for the yearly plan. Null for a free plan or a cycle with no length. */
 export function costPerMonth(plan: SubscriptionPlanInfo, billing: 'monthly' | 'yearly'): number | null {
-  const price = billing === 'yearly' ? plan.price_yearly : plan.price_monthly;
+  // What the user pays — the offer's price while it is on.
+  const price = getSubscriptionPlanPrice(plan, billing);
   const days = billing === 'yearly' ? plan.duration_days_yearly : plan.duration_days_monthly;
   if (!(price > 0) || !days) return null;
   return Math.round(price / Math.max(1, Math.round(days / 30)));

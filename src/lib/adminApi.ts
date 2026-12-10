@@ -408,6 +408,12 @@ export interface PlanOut {
   tagline?: string | null;
   /** The card's words for each billing cycle. Absent or null until the admin writes them. */
   cards?: PlanCardsWire | null;
+  /** The offer (display only; checkout still charges `price_monthly` / `price_yearly`). 0 = no discount. */
+  discount_price_monthly?: number;
+  discount_price_yearly?: number;
+  offer_valid?: boolean;
+  /** Plain text, at most 200 characters; returned even while `offer_valid` is false. */
+  offer_text?: string | null;
 }
 
 export interface PlanUpdatePayload {
@@ -423,6 +429,11 @@ export interface PlanUpdatePayload {
   perks?: string[];
   tagline?: string | null;
   cards?: PlanCardsWire | null;
+  discount_price_monthly?: number;
+  discount_price_yearly?: number;
+  offer_valid?: boolean;
+  /** null clears it. */
+  offer_text?: string | null;
 }
 
 /** `POST /admin/plans/` — a plan for a tier that has none yet. `name` is the tier. */

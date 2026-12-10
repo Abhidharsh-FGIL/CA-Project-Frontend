@@ -192,6 +192,14 @@ export interface SubscriptionPlanInfo {
   tagline?: string;
   price_monthly: number;
   price_yearly: number;
+  /**
+   * The offer's price per cycle, 0 for none: what the user pays while it is below the plan's own price
+   * (`getSubscriptionPlanPrice`). It is never sent to the payment API — the server prices the order itself.
+   */
+  discount_price_monthly?: number;
+  discount_price_yearly?: number;
+  /** The offer's line for the card; null when there is no valid offer. */
+  offer_text?: string | null;
   highlight?: boolean;
   /**
    * No longer sold, but still held by existing subscribers.
@@ -1316,11 +1324,19 @@ export function validateSubscriptionPromo(
   return { ok: true, promo };
 }
 
-export function getSubscriptionPlanPrice(
-  plan: SubscriptionPlanInfo,
-  billing: 'monthly' | 'yearly',
-): number {
+/** The plan's own price for the cycle, before any offer. */
+export function getListPlanPrice(plan: SubscriptionPlanInfo, billing: 'monthly' | 'yearly'): number {
   return billing === 'monthly' ? plan.price_monthly : plan.price_yearly;
+}
+
+/**
+ * What the plan costs for the cycle: the offer's price while it is on (above 0 and below the plan's own price),
+ * else the plan's own price. The checkout charges this — the server applies the same offer to the order.
+ */
+export function getSubscriptionPlanPrice(plan: SubscriptionPlanInfo, billing: 'monthly' | 'yearly'): number {
+  const list = getListPlanPrice(plan, billing);
+  const offer = billing === 'monthly' ? plan.discount_price_monthly : plan.discount_price_yearly;
+  return offer && offer > 0 && offer < list ? offer : list;
 }
 
 export function getEffectivePlanPrice(

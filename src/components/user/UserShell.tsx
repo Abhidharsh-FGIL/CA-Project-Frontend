@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import {
   CalendarCheck,
   ClipboardList,
+  Flame,
   Home,
   Info,
   LineChart,
@@ -31,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { GROUP_STAGE } from '@/hooks/use-progress-trend';
 import { useSavedView } from '@/hooks/use-saved-view';
 import { AiCoachButton, AiCoachDialog } from '@/components/user/NextBestPractice';
+import { useSaleLive } from '@/hooks/use-sale-live';
 
 interface UserShellProps {
   children: ReactNode;
@@ -199,6 +201,11 @@ export function UserShell({ children, headerAction }: UserShellProps) {
     </Link>
   );
 
+  // "Sale is live" on the Plans link, on every page, while any plan's offer is on.
+  const saleLive = useSaleLive();
+  const saleOnLink = (to: string) => saleLive && to === '/user/subscription';
+  const saleLabel = t('account.subscription.card.sale_tag');
+
   const navList = (
     <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto scrollbar-thin">
       {NAV.map(({ to, label, icon: Icon }) => {
@@ -219,6 +226,12 @@ export function UserShell({ children, headerAction }: UserShellProps) {
             )}
             <Icon className="w-[18px] h-[18px] flex-shrink-0" />
             <span className="truncate">{t(label)}</span>
+            {saleOnLink(to) && (
+              <span className="sale-chip ml-auto inline-flex flex-shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-red-500 to-orange-500 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
+                <Flame className="h-2.5 w-2.5" aria-hidden />
+                {saleLabel}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -256,7 +269,7 @@ export function UserShell({ children, headerAction }: UserShellProps) {
             key={to}
             to={to}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-all whitespace-nowrap',
+              'relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-all whitespace-nowrap',
               active
                 ? 'bg-white text-[#d8460f] shadow-md shadow-orange-900/20'
                 : 'text-white hover:bg-white/20',
@@ -264,6 +277,20 @@ export function UserShell({ children, headerAction }: UserShellProps) {
           >
             <Icon className="w-4 h-4 flex-shrink-0" />
             {t(label)}
+            {/* In the link, after its name. White with black text on the orange bar; on the white active pill it turns the sale's red. */}
+            {saleOnLink(to) && (
+              <span
+                title={saleLabel}
+                className={cn(
+                  'sale-chip inline-flex items-center gap-0.5 rounded-full px-1.5 py-[2px] text-[9px] font-extrabold uppercase leading-none tracking-wider',
+                  active ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white' : 'bg-white text-gray-900 shadow-sm',
+                )}
+              >
+                <Flame className={cn('h-2.5 w-2.5', !active && 'text-red-500')} aria-hidden />
+                <span className="xl:hidden">Sale</span>
+                <span className="hidden xl:inline">{saleLabel}</span>
+              </span>
+            )}
           </Link>
         );
       })}
@@ -444,12 +471,21 @@ export function UserShell({ children, headerAction }: UserShellProps) {
               key={to}
               to={to}
               className={cn(
-                'flex-1 flex flex-col items-center gap-0.5 py-1 rounded-lg transition-colors',
+                'relative flex-1 flex flex-col items-center gap-0.5 py-1 rounded-lg transition-colors',
                 active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500',
               )}
             >
-              <Icon className={cn('w-[18px] h-[18px] transition-transform', active && 'scale-110')} />
-              <span className={cn('text-[10px] leading-tight', active ? 'font-bold' : 'font-medium')}>
+              {/* On sale: a small pulsing dot on the icon's corner and the label in red — a tag here covered the icon. */}
+              <span className="relative">
+                <Icon className={cn('w-[18px] h-[18px] transition-transform', active && 'scale-110', saleOnLink(to) && 'text-red-500')} />
+                {saleOnLink(to) && (
+                  <span className="pointer-events-none absolute -right-1.5 -top-1 flex h-2.5 w-2.5" aria-label={saleLabel}>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-gray-900" />
+                  </span>
+                )}
+              </span>
+              <span className={cn('text-[10px] leading-tight', active ? 'font-bold' : 'font-medium', saleOnLink(to) && 'font-bold text-red-500')}>
                 {t(short ?? label)}
               </span>
             </Link>

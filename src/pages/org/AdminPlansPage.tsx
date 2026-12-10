@@ -32,6 +32,18 @@ import {
   type PlanCardForm,
 } from '@/lib/plan-editor';
 import { TIER_ORDER } from '@/data/userPortalSampleData';
+import {
+  OFFER_TEXT_MAX,
+  discountLabel,
+  offerChanges,
+  offerFromForm,
+  offerFromPlan,
+  offerProblem,
+  offerToForm,
+  planSaveError,
+  type PlanOfferForm,
+  type PlanOfferWire,
+} from '@/lib/plan-offer';
 
 type PlanFeatureValue = number | 'unlimited' | 'none';
 
@@ -41,6 +53,9 @@ interface PlanEditorForm {
   mode: 'create' | 'edit';
   plan_id: string;
   tagline: string;
+  /** The offer as edited, and as the server last had it (null for a new plan) — the PATCH sends only what changed. */
+  offer: PlanOfferForm;
+  offerBefore: PlanOfferWire | null;
   monthlyCard: PlanCardForm;
   yearlyCard: PlanCardForm;
   name: PlanName;
@@ -75,6 +90,8 @@ function planToForm(plan: PlanOut): PlanEditorForm {
     mode: 'edit',
     plan_id: plan.plan_id,
     tagline: plan.tagline ?? '',
+    offer: offerToForm(offerFromPlan(plan)),
+    offerBefore: offerFromPlan(plan),
     monthlyCard: cardToForm(plan.cards?.monthly),
     yearlyCard: cardToForm(plan.cards?.yearly),
     name: plan.name,
@@ -101,6 +118,8 @@ function newPlanForm(tier: PlanName): PlanEditorForm {
     mode: 'create',
     plan_id: '',
     tagline: s?.tagline ?? '',
+    offer: offerToForm(offerFromPlan(null)),
+    offerBefore: null,
     monthlyCard: s?.monthly ?? emptyCardForm(),
     yearlyCard: emptyCardForm(),
     name: tier,
@@ -137,6 +156,7 @@ export default function AdminPlansPage() {
       perks: form.perks,
       tagline: form.tagline.trim() || null,
       cards: cardsToWire(form.monthlyCard, form.yearlyCard),
+      ...offerChanges(form.offerBefore, offerFromForm(form.offer, form.price_yearly > 0)),
       features: {
         practice_tests_per_month: form.practice_tests_per_month,
         mock_tests_per_month: form.mock_tests_per_month,
@@ -149,7 +169,8 @@ export default function AdminPlansPage() {
     // The form stays open until the server accepts it, so a refused plan is not lost with the typing.
     const done = {
       onSuccess: () => setEditing(null),
-      onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'The plan could not be saved'),
+      // A 422 names the field it refused ("discount_price_monthly: Input should be …"): show it as it is.
+      onError: (e: unknown) => toast.error(planSaveError(e)),
     };
     if (form.mode === 'create') planActions.create.mutate({ name: form.name, ...body }, done);
     else planActions.update.mutate({ tier: form.name, payload: body }, done);
@@ -289,6 +310,41 @@ export default function AdminPlansPage() {
                       {p.price_yearly === 0 ? '—' : `₹${p.price_yearly.toLocaleString('en-IN')}`}
                     </span>
                   ))}
+                />
+                <FeatureRow
+                  label="Discount Price (monthly / yearly)"
+                  cells={plans.map(p => {
+                    const o = offerFromPlan(p);
+                    return (
+                      <span key={p.name} className="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
+                        {discountLabel(o.discount_price_monthly)}
+                        {p.price_yearly > 0 && <> / {discountLabel(o.discount_price_yearly)}</>}
+                      </span>
+                    );
+                  })}
+                />
+                <FeatureRow
+                  label="Offer Valid"
+                  cells={plans.map(p => (
+                    <span key={p.name}>
+                      {offerFromPlan(p).offer_valid ? (
+                        <Check className="inline w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <X className="inline w-4 h-4 text-gray-300 dark:text-gray-600" />
+                      )}
+                    </span>
+                  ))}
+                />
+                <FeatureRow
+                  label="Offer Text"
+                  cells={plans.map(p => {
+                    const text = offerFromPlan(p).offer_text;
+                    return (
+                      <span key={p.name} className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2" title={text ?? undefined}>
+                        {text || '—'}
+                      </span>
+                    );
+                  })}
                 />
                 <FeatureRow
                   label="Practice Tests / month"
@@ -476,8 +532,11 @@ function PlanEditor({
     setForm(f => ({ ...f, [key]: value }));
   };
 
+  const setOffer = (patch: Partial<PlanOfferForm>) => setForm(f => ({ ...f, offer: { ...f.offer, ...patch } }));
+
   const [cycle, setCycle] = useState<CardCycle>('monthly');
   const problem =
+    offerProblem(form.offer, { monthly: form.price_monthly, yearly: form.price_yearly }) ??
     cardProblem(form.monthlyCard, 'monthly') ??
     cardProblem(form.yearlyCard, 'yearly') ??
     (form.tagline.length > CARD_LIMITS.tagline ? `Tagline is over ${CARD_LIMITS.tagline} characters.` : null);
@@ -551,6 +610,58 @@ function PlanEditor({
                   className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300"
                 />
               </FormField>
+            </div>
+          </Section>
+
+          {/* Offer — display only; checkout still charges the prices above. */}
+          <Section title="Offer">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="Discount price (monthly, ₹)">
+                <input
+                  type="number"
+                  min={0}
+                  max={form.price_monthly}
+                  placeholder="No discount"
+                  value={form.offer.discount_price_monthly}
+                  onChange={e => setOffer({ discount_price_monthly: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300"
+                />
+              </FormField>
+              {form.price_yearly > 0 && (
+                <FormField label="Discount price (yearly, ₹)">
+                  <input
+                    type="number"
+                    min={0}
+                    max={form.price_yearly}
+                    placeholder="No discount"
+                    value={form.offer.discount_price_yearly}
+                    onChange={e => setOffer({ discount_price_yearly: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300"
+                  />
+                </FormField>
+              )}
+            </div>
+            <div className="mt-3 space-y-3">
+              <FormField label="Offer valid">
+                <ToggleField
+                  value={form.offer.offer_valid}
+                  onChange={v => setOffer({ offer_valid: v })}
+                  label={form.offer.offer_valid ? 'Offer is on' : 'Offer is off'}
+                />
+              </FormField>
+              <FormField label={`Offer text (${form.offer.offer_text.length}/${OFFER_TEXT_MAX})`}>
+                <input
+                  type="text"
+                  maxLength={OFFER_TEXT_MAX}
+                  placeholder="e.g. Launch offer — 30% off till 31 Dec"
+                  value={form.offer.offer_text}
+                  onChange={e => setOffer({ offer_text: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300"
+                />
+              </FormField>
+              <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                Shown only — checkout still charges the plan's prices above. Leave a discount empty for none; clear the text to remove it.
+              </p>
             </div>
           </Section>
 

@@ -47,7 +47,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { publicApi } from '@/lib/api';
-import { costPerMonth, offeredPlans, perksFor, plansFromApi, yearlySavings } from '@/lib/plans';
+import { getSubscriptionPlanPrice } from '@/data/userPortalSampleData';
+import { costPerMonth, offeredPlans, perksFor, planOffer, plansFromApi, yearlySavings } from '@/lib/plans';
 import { cardFor, cycleShown } from '@/lib/plan-copy';
 import { topUpPacksFrom, type TopUpPack } from '@/lib/topup-api';
 import { useLiveExams } from '@/hooks/use-live-exams';
@@ -113,7 +114,10 @@ function Hero() {
               {/* One exam a line, so another can be added without the sticker wrapping at random. */}
               <strong className="mge-live-exams">
                 {liveExams.map(name => (
-                  <b key={name}>{name}</b>
+                  <b key={name} className={isNewLiveExam(name) ? 'mge-live-new' : undefined}>
+                    {name}
+                    {isNewLiveExam(name) && <NewTag />}
+                  </b>
                 ))}
               </strong>
             </span>
@@ -264,6 +268,14 @@ function Features() {
   );
 }
 
+/** The exam that has just gone live, marked "New" wherever the live exams are listed. */
+const isNewLiveExam = (name: string) => /ssc\s*chsl/i.test(name);
+
+/** The "New" tag beside a newly live exam. (Not a <span>: the heading's own `span` rule would colour it orange.) */
+function NewTag() {
+  return <u className="mge-new-tag">New</u>;
+}
+
 function ExamBanner() {
   const t = useT();
   const [first, ...rest] = useLiveExams();
@@ -275,8 +287,9 @@ function ExamBanner() {
           <h2>
             {first}
             {rest.map((name, i) => (
-              <small key={name}>
+              <small key={name} className={isNewLiveExam(name) ? 'mge-live-new' : undefined}>
                 {name}
+                {isNewLiveExam(name) && <NewTag />}
                 {i < rest.length - 1 ? ',' : ''}
               </small>
             ))}
@@ -581,14 +594,19 @@ function Pricing() {
           {cards.map(({ plan: p, billing }) => {
             const free = p.price_monthly === 0;
             // The yearly card of a plan whose year costs less than twelve months is the one to take.
-            const popular = billing === 'yearly' && p.price_yearly < p.price_monthly * 12;
+            // Compared at the prices paid — the offer's while it is on.
+            const paidMonth = getSubscriptionPlanPrice(p, 'monthly');
+            const paidYear = getSubscriptionPlanPrice(p, 'yearly');
+            const popular = billing === 'yearly' && paidYear < paidMonth * 12;
             const Icon = popular ? Crown : free ? Gift : Gem;
             const cycle: Billing = cycleShown(p, billing);
             const copy = cardFor(p, billing);
+            // While the offer is on, the user pays its price (green); the plan's own price is struck through (red).
+            const offer = planOffer(p, cycle);
             const monthlyCost = costPerMonth(p, cycle);
-            const saving = p.price_monthly * 12 - p.price_yearly;
+            const saving = paidMonth * 12 - paidYear;
             const months = p.duration_days_yearly ? Math.round(p.duration_days_yearly / 30) : null;
-            const priceOfMonths = p.price_monthly > 0 ? Math.round(p.price_yearly / p.price_monthly) : null;
+            const priceOfMonths = paidMonth > 0 ? Math.round(paidYear / paidMonth) : null;
             const badge =
               popular && months && priceOfMonths ? `Best Value · ${months} Months for the Price of ${priceOfMonths}` : copy?.badge ?? null;
             return (
@@ -602,12 +620,16 @@ function Pricing() {
                     <h3>{free ? p.name : `${p.name} ${billing === 'yearly' ? 'Yearly' : 'Monthly'}`}</h3>
                     {!copy && <p>{p.tagline}</p>}
                   </div>
+                  {/* The offer, at the right of the heading row. */}
+                  {offer.text && <p className="mge-offer-text offer-badge">{offer.text}</p>}
                 </div>
                 <div className="mge-price">
-                  {rupees(cycle === 'yearly' ? p.price_yearly : p.price_monthly)}
+                  {offer.listPrice !== null && <s className="mge-price-was">{rupees(offer.listPrice)}</s>}
+                  <b className={offer.offerPrice !== null ? 'mge-price-now' : undefined}>{rupees(offer.offerPrice ?? (cycle === 'yearly' ? p.price_yearly : p.price_monthly))}</b>
                   {/* A free plan's price has no period: its validity line says how long it lasts. */}
                   {!(free && copy) && <span> / {cycle === 'yearly' ? 'year' : 'month'}</span>}
                 </div>
+                {offer.saving !== null && <p className="mge-price-save">You save {rupees(offer.saving)}</p>}
                 {popular && monthlyCost !== null && saving > 0 && (
                   <p className="mge-price-save">
                     Just {rupees(monthlyCost)} per month — save {rupees(saving)} compared to the Monthly Plan.

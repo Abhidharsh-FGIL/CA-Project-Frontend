@@ -8,10 +8,11 @@
  */
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Mail, Menu, Phone, X } from 'lucide-react';
+import { ArrowRight, Flame, Mail, Menu, Phone, X } from 'lucide-react';
 import { LogoFull } from '@/components/brand/Brand';
 import { useSupport } from '@/content/support';
 import { useT } from '@/content';
+import { useSaleLive } from '@/hooks/use-sale-live';
 import './landing.css';
 
 /** Where login and sign-up live in this app. */
@@ -134,6 +135,7 @@ export function LandingFooter({ onLanding = true }: { onLanding?: boolean }) {
 export function LandingHeader({ onLanding = true }: { onLanding?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const saleLive = useSaleLive();
   return (
     <header className="mge-header">
       <div className="mge-container mge-nav">
@@ -146,6 +148,13 @@ export function LandingHeader({ onLanding = true }: { onLanding?: boolean }) {
           </SectionLink>
           <SectionLink to="pricing" onNavigate={() => setOpen(false)} onLanding={onLanding}>
             {t('landing.nav.pricing')}
+            {/* "Sale is live" on every page that has this header, while any plan's offer is on. */}
+            {saleLive && (
+              <em className="mge-nav-sale sale-chip">
+                <Flame size={11} aria-hidden />
+                {t('landing.pricing.saleTag')}
+              </em>
+            )}
           </SectionLink>
           <Link className="mge-login" to={ROUTES.login} onClick={() => setOpen(false)}>
             {t('landing.nav.login')}
